@@ -1,7 +1,7 @@
 # ARCHITECTURE
 
 - Engine: UE 5.8.4, single runtime module `IstanbulLivingCity` (`Source/IstanbulLivingCity`).
-- Folder layout inside the module follows CLAUDE.md §21 (Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, AI/, Traffic/, Crowd/, Environment/, Weather/, Time/, Navigation/, Economy/, Missions/, SaveSystem/, UI/). Present: Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, UI/, Tests/.
+- Folder layout inside the module follows CLAUDE.md §21 (Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, AI/, Traffic/, Crowd/, Environment/, Weather/, Time/, Navigation/, Economy/, Missions/, SaveSystem/, UI/). Present: Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, Environment/, UI/, Tests/.
 - Log category: `LogIstanbul` (`IstanbulLivingCity.h`).
 - Default game mode: `AIstanbulGameMode` (`Core/IstanbulGameMode.h`), set in `Config/DefaultEngine.ini`.
 - Rendering defaults: DX12 / SM6, Lumen GI + reflections, Virtual Shadow Maps, Nanite, TSR.
@@ -22,3 +22,19 @@
 - `AIstanbulBoat` (Marine/): physics-simulated box hull + `UBuoyancyPhysicsComponent` (PrePhysics tick, per-point lift + damping, local drag). Thrust applied at the propeller only when submerged.
 - Vehicles share `IIstanbulVehicle` (Vehicles/; C++ only): `RequestExit(bDockOnly)`, `HasDriver()`. Boarding goes through `IIstanbulInteractable`; F on foot calls `UInteractionComponent::TryInteractWith(UIstanbulVehicle)`.
 - Each pawn adds its own mapping context (`IMC_OnFoot`, `IMC_Boat`) on possession and removes it from the previous controller.
+
+## Geodata pipeline and georeferencing (Phase 2, first pass)
+- `Tools/GIS/` (plain Python + numpy/scipy, no GIS libraries needed):
+  - `galata_config.json` sets the region bbox, origin, CRS, grid spacing, DEM filtering, sea/quay/seabed levels, seed and tower reference values.
+  - `fetch_osm.py` uses the Overpass API, with a fallback to the OSM API `/map` in tiles. `fetch_dem.py` downloads the Copernicus GLO-30 COG tile. Raw files go to `Tools/GIS/data/raw` (git-ignored).
+  - `geotiff_reader.py` is a minimal tiled-DEFLATE float32 GeoTIFF reader (zlib + numpy).
+  - `geo.py` does WGS84 <-> UTM (Krueger series) <-> engine coordinates.
+  - `build_galata_dataset.py` builds the terrain grid, water mask, filtered DSM->DTM, roads, buildings, walking route (Dijkstra on the OSM path graph), spawn, boat, quay walls, sun and camera views. It writes `Tools/GIS/data/processed/galata_heightmap.r16` and `galata_level.json`. Output is deterministic (fixed seed).
+- **Georeferencing:** the `AGeoReferencingSystem` actor in `L_Galata` uses FlatPlanet, ProjectedCRS EPSG:32635 (UTM 35N) and an origin at the Galata Tower footprint centroid with altitude 0.
+  - Engine X = east, Y = south (left-handed), Z = metres above sea level × 100. **Z 0 is sea level.**
+  - `geo.py` reproduces the plugin's mapping. The test checks the two agree to under 1 cm.
+- `Tools/UnrealPython/create_galata_map.py` builds `/Game/Maps/L_Galata` from the processed data:
+  - Landscape through `UIstanbulGeoEditorLibrary::CreateLandscapeFromR16` (C++, editor only, `ALandscape::Import`).
+  - Roads and buildings merged into generated static meshes (GeometryScript) under `/Game/Districts/Galata/Generated`. Buildings are tiled at 150 m with complex-as-simple collision; roads have no collision, so walking happens on the landscape.
+  - Quay walls tagged `Dock`, water volume + Water plugin surface at Z 0, tower placeholder, PlayerStart, boat, route TargetPoints (`GalataRoute`) and screenshot cameras (`IstanbulShot`).
+- `Istanbul.Visual.Screenshots` renders each map from its tagged cameras, or built-in views for the dev maps, into `Documentation/Screenshots`. Run it with `-RenderOffscreen` so it doesn't take over the desktop.

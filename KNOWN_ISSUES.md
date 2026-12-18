@@ -1,7 +1,7 @@
 # KNOWN ISSUES
 - MSVC 14.52.37025 is newer than UE 5.8's preferred toolchain; UBT prints "not a preferred version" and engine header `Attribute.h` emits warning C4864. Build succeeds. If problems appear, install the MSVC v14.50 (VS 18.0 LTSC) component via Visual Studio Installer.
 - Blender is not installed; Blender-based asset scripts cannot run yet.
-- Free disk space on C: is ~48 GB; DerivedDataCache and shader compilation will grow quickly once content exists.
+- Free disk space on C: is ~47 GB; DerivedDataCache and shader compilation will grow quickly once content exists.
 - GitHub repository is public — do not commit licensed third-party assets whose license forbids redistribution.
 - Crouch only changes the capsule: ABP_Unarmed has no crouch animations, so the body still stands.
 - First-person view hides the full body from the player (no first-person arms rig yet).
@@ -14,3 +14,11 @@
 - Water physics surface is flat: buoyancy uses a fixed surface height, so the boat does not react to waves yet. The Water plugin body is visual only (collision disabled).
 - Helm camera hides the driver body.
 - Thrust/drag/rudder numbers are first guesses, tuned only against automated measurements.
+- **Galata ground height is too high.** Copernicus GLO-30 is a surface model (it includes roofs and trees). The filtered terrain puts the tower ground at 48 m above sea, while TDV İslâm Ansiklopedisi gives ~35 m. The Tünel funicular rise is modelled as ~54 m against the real 61.55 m. A true terrain model (DTM) or survey points are needed.
+- Galata buildings are plain extrusions with flat roofs and no entrances. 1634 of 1680 have default heights (3–6 storeys, seeded) because OSM has no height tag for them.
+- Galata Tower is a cylinder + cone placeholder: no masonry, no interior, no observation deck.
+- Galata roads/stairs are visual ribbons without collision; walking happens on the smoothed terrain, so stairs behave as ramps. No curbs or sidewalks.
+- Generated Galata meshes have no LODs/Nanite and default UVs (flat colour dev materials).
+- The opposite shore (Eminönü/Sirkeci) is bare flat terrain; Galata Bridge, Eminönü, piers, traffic, NPCs are not built yet.
+- OSM extract was fetched with the OSM API fallback because Overpass returned 502 (busy). Checksums of the inputs used are in `Tools/GIS/data_inputs.json`; a fresh download may differ because OSM changes.
+- Sun at 17:30 on 15 July is still 32.6° high (sunset ~20:35), so the "low sun" mood of the spec comes later in the evening.

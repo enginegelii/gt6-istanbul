@@ -39,6 +39,7 @@ def water_surface_visual(m_water_fallback):
         # Gameplay water (swimming/buoyancy) is handled by IstanbulWaterVolume; the plugin body is visual only.
         comp.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
         wb.set_actor_scale3d(unreal.Vector(100.0, 80.0, 1.0))
+        U.apply_water_material(wb)
         wb.set_actor_label("WaterSurface_WaterPlugin")
         wb.set_folder_path("Water")
         U.log("water surface: Water plugin WaterBodyCustom")

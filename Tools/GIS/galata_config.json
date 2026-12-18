@@ -1,0 +1,43 @@
+{
+  "region": "galata_karakoy",
+  "description": "Phase 2 first pass: Galata Tower down to the Karakoy waterfront and the Golden Horn in front of it.",
+  "bbox": {
+    "south": 41.018,
+    "west": 28.9675,
+    "north": 41.029,
+    "east": 28.9815
+  },
+  "origin": {
+    "name": "Galata Tower (Galata Kulesi)",
+    "osm_name_regex": "Galata Kulesi",
+    "fallback_lat": 41.02563,
+    "fallback_lon": 28.97416,
+    "altitude_m": 0.0
+  },
+  "projected_crs": "EPSG:32635",
+  "utm_zone": 35,
+  "grid_spacing_m": 4.0,
+  "dem": {
+    "source": "Copernicus DEM GLO-30",
+    "tile_url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N41_00_E028_00_DEM/Copernicus_DSM_COG_10_N41_00_E028_00_DEM.tif",
+    "dsm_to_dtm_window_m": 150.0,
+    "smooth_sigma_m": 12.0
+  },
+  "sea_level_m": 0.0,
+  "seabed_m": -12.0,
+  "quay_top_m": 1.6,
+  "seed": 1453,
+  "tower_reference": {
+    "height_m": 62.59,
+    "height_with_finial_m": 66.9,
+    "outer_diameter_m": 16.45,
+    "ground_elevation_m": 35.0,
+    "ground_elevation_tolerance_m": 15.0,
+    "source": "Height 62.59 m: T.C. Kultur ve Turizm Bakanligi; diameter: Wikipedia; site elevation 35 m: TDV Islam Ansiklopedisi 'Galata Kulesi' (sources disagree)",
+    "note": "Copernicus GLO-30 is a surface model (includes roofs). After filtering it gives ~48 m at the tower, TDV cites 35 m; other sources give up to 61 m."
+  },
+  "karakoy_target": {
+    "lat": 41.0218,
+    "lon": 28.9764
+  }
+}

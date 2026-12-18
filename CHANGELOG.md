@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## 0.0.4 — 2026-12-18 — Step 4: first version of Galata
+- Tools/GIS geodata pipeline: fetch_osm.py (Overpass + OSM API fallback), fetch_dem.py (Copernicus GLO-30), geotiff_reader.py, geo.py (UTM 35N / engine coordinates), build_galata_dataset.py; DATA_LICENSES.md.
+- UIstanbulGeoEditorLibrary::CreateLandscapeFromR16 (editor-only Landscape import); GeoReferencing + Landscape module dependencies.
+- create_galata_map.py generates /Game/Maps/L_Galata (terrain, roads, buildings, quay, water, tower placeholder, spawn, boat, route markers, shot cameras). L_Galata is now the default map.
+- Tests: Istanbul.Galata.Slice, Istanbul.Visual.Screenshots (rendered screenshots into Documentation/Screenshots).
+- Fixes: double-encoded Turkish HUD text, turquoise water (new MI_Water_Bosphorus), dev-map camera inside a block.
+- HUD map data attribution on L_Galata.
+
 ## 0.0.3 — 2026-12-18 — Phase 1, step 3: water, swimming, motorboat
 - AIstanbulWaterVolume + UIstanbulWaterSubsystem; UIstanbulCharacterMovementComponent (swimming buoyancy, falling->swimming).
 - Character: swim up / dive / fast swim, climb out of water, vehicle seat attach/detach, F = enter vehicle.

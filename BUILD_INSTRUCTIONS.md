@@ -45,3 +45,25 @@ Water and boat test (map `/Game/Maps/Dev/L_WaterTest`):
 Look for `Test Completed. Result={Success} ... Istanbul.Water.SwimAndBoat`.
 
 To play the water map: open the project, Content Browser -> Content/Maps/Dev/L_WaterTest, then Play.
+
+## Galata map (geodata pipeline)
+Requires internet access the first time (OpenStreetMap + Copernicus DEM; ~20 MB). Python 3 with numpy, scipy and requests.
+```
+cd Tools\GIS
+python fetch_osm.py
+python fetch_dem.py
+python build_galata_dataset.py
+cd ..\..
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject -ExecutePythonScript="<abs>\Tools\UnrealPython\create_galata_map.py" -nullrhi -unattended
+```
+The game and editor now start on `/Game/Maps/L_Galata`.
+
+Galata test (about 3 minutes, the character really walks 600 m):
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/L_Galata -game -nullrhi -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Galata" -TestExit="Automation Test Queue Empty" -log
+```
+
+Rendered screenshots (real GPU rendering, off-screen window; output in `Documentation/Screenshots`):
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/L_Galata -game -RenderOffscreen -ResX=1600 -ResY=900 -windowed -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Visual" -TestExit="Automation Test Queue Empty"
+```

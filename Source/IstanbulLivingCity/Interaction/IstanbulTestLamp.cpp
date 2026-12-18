@@ -1,4 +1,4 @@
-// ISTANBUL - A LIVING CITY. Original project code.
+﻿// ISTANBUL - A LIVING CITY. Original project code.
 
 #include "Interaction/IstanbulTestLamp.h"
 

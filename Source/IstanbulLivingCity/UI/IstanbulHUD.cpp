@@ -1,4 +1,4 @@
-// ISTANBUL - A LIVING CITY. Original project code.
+﻿// ISTANBUL - A LIVING CITY. Original project code.
 
 #include "UI/IstanbulHUD.h"
 
@@ -24,6 +24,13 @@ void AIstanbulHUD::DrawHUD()
 	UFont* Font = GEngine ? GEngine->GetMediumFont() : nullptr;
 	const AIstanbulCharacter* Character = Cast<AIstanbulCharacter>(GetOwningPawn());
 
+	// Data attribution required by the OpenStreetMap (ODbL) and Copernicus DEM licences on geodata-built maps.
+	if (GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_Galata")))
+	{
+		static const FString Attribution = TEXT("Harita verisi \u00A9 OpenStreetMap katk\u0131c\u0131lar\u0131 (ODbL)  \u00B7  Y\u00FCkseklik: Copernicus WorldDEM-30 \u00A9 DLR e.V., Airbus DS");
+		DrawText(Attribution, FLinearColor(1.f, 1.f, 1.f, 0.55f), 24.f, Canvas->ClipY - 30.f, Font, 0.75f);
+	}
+
 	if (const AIstanbulBoat* Boat = Cast<AIstanbulBoat>(GetOwningPawn()))
 	{
 		if (bShowControlsHint)
@@ -46,7 +53,7 @@ void AIstanbulHUD::DrawHUD()
 	if (bShowControlsHint)
 	{
 		const FText Hint = LOCTEXT("ControlsHint",
-			"WASD: YÃ¼rÃ¼   Shift: KoÅŸ   BoÅŸluk: ZÄ±pla   Ctrl: Ã‡Ã¶mel   E: EtkileÅŸim   V: Kamera   C: Arkana bak");
+			"WASD: Yürü   Shift: Koş   Boşluk: Zıpla   Ctrl: Çömel   E: Etkileşim   V: Kamera   C: Arkana bak");
 		DrawText(Hint.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.75f), 24.f, 20.f, Font, 0.9f);
 
 		if (Character && Character->IsSwimming())
@@ -58,7 +65,7 @@ void AIstanbulHUD::DrawHUD()
 		if (Character && Character->GetCameraMode())
 		{
 			const bool bFirst = Character->GetCameraMode()->GetMode() == EIstanbulCameraMode::FirstPerson;
-			const FText ModeText = bFirst ? LOCTEXT("FirstPerson", "Kamera: Birinci ÅŸahÄ±s") : LOCTEXT("ThirdPerson", "Kamera: ÃœÃ§Ã¼ncÃ¼ ÅŸahÄ±s");
+			const FText ModeText = bFirst ? LOCTEXT("FirstPerson", "Kamera: Birinci şahıs") : LOCTEXT("ThirdPerson", "Kamera: Üçüncü şahıs");
 			DrawText(ModeText.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.6f), 24.f, 44.f, Font, 0.85f);
 		}
 	}

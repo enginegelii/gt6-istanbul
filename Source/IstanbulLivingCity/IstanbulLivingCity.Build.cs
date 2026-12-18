@@ -16,7 +16,13 @@ public class IstanbulLivingCity : ModuleRules
 			"InputCore",
 			"EnhancedInput",
 			"GameplayTags",
-			"SlateCore"
+			"SlateCore",
+			"Landscape"
+		});
+
+		PrivateDependencyModuleNames.AddRange(new string[]
+		{
+			"GeoReferencing"
 		});
 	}
 }

@@ -40,3 +40,6 @@ __pycache__/
 # Restore locally with Tools/AssetPipeline/import_epic_mannequin.ps1
 /Content/Characters/Mannequins/
 /Content/ThirdParty/
+
+# GIS raw downloads and processed derivatives (third-party data, not redistributed)
+/Tools/GIS/data/

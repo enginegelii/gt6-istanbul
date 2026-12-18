@@ -110,3 +110,48 @@ def add_sky_lighting(sun_pitch=-18.0, sun_yaw=-60.0):
     clouds.set_actor_label("VolumetricCloud")
     for a_ in (sun, sky, fog, clouds):
         a_.set_folder_path("Lighting")
+
+
+WATER_PARENT = "/Water/Materials/WaterSurface/Water_Material_CustomMesh"
+WATER_DIR = "/Game/Materials/Water"
+
+# Bosphorus look: deep blue / green-blue / grey, not tropical turquoise.
+# "Absorption" in the Water plugin material is a per-channel travel distance (cm) before light is absorbed:
+# shorter distances = darker, murkier water; blue still travels furthest. "Scattering" tints the body colour.
+BOSPHORUS_WATER = {
+    "Absorption": (6.0, 45.0, 80.0, 8.0),
+    "Scattering": (0.12, 0.20, 0.24, 0.5),
+    "Water Albedo": (0.35, 0.45, 0.50, 0.5),
+}
+
+
+def ensure_bosphorus_water_material():
+    """Material instance of the Water plugin's custom-mesh water with Bosphorus colours (or None)."""
+    parent = unreal.EditorAssetLibrary.load_asset(WATER_PARENT)
+    if parent is None:
+        return None
+    path = f"{WATER_DIR}/MI_Water_Bosphorus"
+    if unreal.EditorAssetLibrary.does_asset_exist(path):
+        mi = unreal.EditorAssetLibrary.load_asset(path)
+    else:
+        mi = tools.create_asset("MI_Water_Bosphorus", WATER_DIR, unreal.MaterialInstanceConstant,
+                                unreal.MaterialInstanceConstantFactoryNew())
+    mi.set_editor_property("parent", parent)
+    for name, v in BOSPHORUS_WATER.items():
+        mel.set_material_instance_vector_parameter_value(mi, name, unreal.LinearColor(*v))
+    unreal.EditorAssetLibrary.save_loaded_asset(mi, only_if_is_dirty=False)
+    return mi
+
+
+def apply_water_material(water_body_actor):
+    mi = ensure_bosphorus_water_material()
+    if mi is None:
+        log("Bosphorus water material unavailable; keeping plugin default")
+        return False
+    try:
+        water_body_actor.set_water_material(mi)
+    except Exception:
+        comp = water_body_actor.get_component_by_class(unreal.WaterBodyComponent)
+        comp.set_editor_property("water_material", mi)
+    log("water material: MI_Water_Bosphorus")
+    return True

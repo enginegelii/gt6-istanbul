@@ -1,0 +1,17 @@
+{
+  "note": "Checksums of the raw inputs used for the committed L_Galata build. Raw files are not committed; re-download with fetch_osm.py / fetch_dem.py. OSM changes over time, so a fresh download can differ.",
+  "files": {
+    "Copernicus_DSM_COG_10_N41_00_E028_00_DEM.tif": {
+      "bytes": 19795395,
+      "sha256": "d33df50121e0bb20e4801d8901832e368f756d740a71343c6070313ed6246377",
+      "modified_utc": "2026-12-18T18:19:45Z"
+    },
+    "osm_galata_karakoy.json": {
+      "bytes": 1485837,
+      "sha256": "57fd784318864eaba9c32a8db6ba411615f7f739a1664324b145ba20b05b5be7",
+      "modified_utc": "2026-12-18T18:21:19Z",
+      "source": "https://api.openstreetmap.org/api/0.6/map",
+      "downloaded_utc": "2026-12-18T18:21:19Z"
+    }
+  }
+}

@@ -14,6 +14,20 @@
 | 2026-12-18 | Istanbul.Water.SwimAndBoat (-game -nullrhi) | PASSED | Result={Success}; details below |
 | 2026-12-18 | Istanbul.Character.Gameplay re-run after step 3 | PASSED | Result={Success}, moved 571 cm, same slope/stair results |
 
+| 2026-12-18 | GIS dataset build (OSM 4495 elements, DEM tile) | PASSED | 1680 buildings, 766 roads, route 614 m found, 0 route points in buildings |
+| 2026-12-18 | Galata map generation (editor, -nullrhi) | PASSED | `ILC_MAP saved /Game/Maps/L_Galata` |
+| 2026-12-18 | Istanbul.Galata.Slice (-game -nullrhi) | PASSED | details below |
+| 2026-12-18 | Istanbul.Visual.Screenshots on L_Galata (-game -RenderOffscreen, RTX 5060 Ti) | PASSED | 6 PNGs in Documentation/Screenshots, inspected |
+| 2026-12-18 | Istanbul.Water.SwimAndBoat re-run after step 4 | PASSED | boat Z -39 (surface -60), submerged 0.48, throttle 1560 cm in 5 s / 15.0 kn |
+| 2026-12-18 | Istanbul.Character.Gameplay re-run after step 4 | PASSED | moved 549 cm in 1.5 s |
+
+### Istanbul.Galata.Slice (2026-12-18, headless)
+- GeoReferencing origin (41.0256342, 28.9742134) -> engine (0,0,0); Karakoy shore point: plugin vs pipeline error 0.0 cm.
+- Spawn 18.2 m from the tower centre, feet on the ground (47.3 m), walking.
+- Tower ground 48.1 m above sea (reference 35 m, tolerance ±15 m — see KNOWN_ISSUES); tower height 66.9 m (reference 62.59 m / 66.9 m with finial).
+- Boat Z +20 cm, level, 49 % submerged, 7 m from the Karakoy shore.
+- Real walk with injected IA_Move: 126 waypoints, 597 m in 157 s, descended 45.7 m, ended 8.5 m from the Karakoy shore, never swimming, max stall 0.1 s.
+
 ### Istanbul.Character.Gameplay (2026-12-18, headless -game -nullrhi)
 Checks: game mode, pawn class, mesh present, IMC active, key bindings (W, A, Shift, Space, Ctrl, E, V, C, Mouse2D),
 movement driven by injected `IA_Move` (Enhanced Input -> binding -> character), sprint, jump, camera toggle,
