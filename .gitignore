@@ -35,3 +35,8 @@ __pycache__/
 
 # Local secrets
 .env
+
+# Third-party / Epic content: NOT redistributed while the GitHub repository is public.
+# Restore locally with Tools/AssetPipeline/import_epic_mannequin.ps1
+/Content/Characters/Mannequins/
+/Content/ThirdParty/

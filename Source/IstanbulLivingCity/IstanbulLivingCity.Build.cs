@@ -15,7 +15,8 @@ public class IstanbulLivingCity : ModuleRules
 			"Engine",
 			"InputCore",
 			"EnhancedInput",
-			"GameplayTags"
+			"GameplayTags",
+			"SlateCore"
 		});
 	}
 }

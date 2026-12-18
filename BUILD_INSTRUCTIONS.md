@@ -9,6 +9,16 @@ Tools\Build\BuildEditor.bat
 ```
 (equivalent to `Engine\Build\BatchFiles\Build.bat IstanbulLivingCityEditor Win64 Development -Project=<path>\IstanbulLivingCity.uproject`)
 
+## First-time content setup (local only)
+```
+powershell -ExecutionPolicy Bypass -File Tools\AssetPipeline\import_epic_mannequin.ps1
+```
+Regenerate project-owned assets (optional, already committed):
+```
+UnrealEditor-Cmd.exe IstanbulLivingCity.uproject -run=pythonscript -script=<abs>\Tools\UnrealPython\create_input_assets.py -nullrhi -unattended
+UnrealEditor-Cmd.exe IstanbulLivingCity.uproject -ExecutePythonScript="<abs>\Tools\UnrealPython\create_test_map.py" -nullrhi -unattended
+```
+
 ## Open in editor
 Double-click `IstanbulLivingCity.uproject`. If asked to rebuild modules, click **Yes**.
 
@@ -20,3 +30,9 @@ Look for `ILC_VERIFY gamemode_class=IstanbulGameMode` and `Success - 0 error(s)`
 
 ## Generate Visual Studio solution
 Right-click `IstanbulLivingCity.uproject` → *Generate Visual Studio project files*.
+
+## Automated gameplay test
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/Dev/L_CharacterTest -game -nullrhi -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Character" -TestExit="Automation Test Queue Empty" -log
+```
+Look for `Test Completed. Result={Success} ... Istanbul.Character.Gameplay`.

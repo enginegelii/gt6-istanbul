@@ -1,5 +1,8 @@
 # CURRENT TASK
-Phase 0 finished. Waiting for go-ahead to start Phase 1 (playable foundation).
+Phase 1, step 2 (walking character) finished and tested headless. Waiting for the next step.
 
-Next actionable step: create `AIstanbulCharacter` + `AIstanbulPlayerController` with Enhanced Input
-in `Source/IstanbulLivingCity/Player/`, and generate a test map via `Tools/UnrealPython/`.
+Relevant files: `Source/IstanbulLivingCity/Player/IstanbulCharacter.*`, `Camera/CameraModeComponent.*`,
+`Interaction/*`, `UI/IstanbulHUD.*`, `Tests/IstanbulCharacterTests.cpp`, `Tools/UnrealPython/create_*.py`.
+
+Next actionable step: drivable car (Chaos Vehicles) using `IIstanbulInteractable` for entry/exit (F key),
+plus a parking area in L_CharacterTest.

@@ -1,7 +1,11 @@
 # DEVELOPMENT ROADMAP
 Follows CLAUDE.md §25.
 - [x] Phase 0 — Environment
-- [ ] Phase 1 — Playable foundation (character, cameras, input, interaction, car, boat, water, swimming, save)
+- [ ] Phase 1 — Playable foundation
+  - [x] Character, cameras, input, interaction foundation, test map
+  - [ ] Car + entry/exit
+  - [ ] Water, boat, swimming
+  - [ ] Save system
 - [ ] Phase 2 — Galata district
 - [ ] Phase 3 — Karaköy and Eminönü
 - [ ] Phase 4 — Living city

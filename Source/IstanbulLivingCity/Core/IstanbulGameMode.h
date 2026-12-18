@@ -8,7 +8,7 @@
 
 /**
  * Root game mode for the open-world sandbox.
- * Phase 0 stub: gameplay classes (pawn, controller, HUD) are wired in Phase 1.
+ * Uses AIstanbulCharacter, AIstanbulPlayerController and AIstanbulHUD by default.
  */
 UCLASS()
 class ISTANBULLIVINGCITY_API AIstanbulGameMode : public AGameModeBase
