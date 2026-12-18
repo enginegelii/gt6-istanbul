@@ -48,3 +48,7 @@ __pycache__/
 # regenerate with Tools/UnrealPython/create_galata_map.py. Local snapshot: branch local/galata-generated.
 /Content/Maps/L_Galata.umap
 /Content/Districts/Galata/Generated/
+
+# Machine-specific double-click launchers (local engine path)
+/Editoru_Ac.bat
+/Oyunu_Baslat.bat
