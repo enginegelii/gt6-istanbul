@@ -48,11 +48,35 @@ FVector UInteractionComponent::GetViewDirection() const
 
 void UInteractionComponent::UpdateFocus()
 {
+	AActor* Best = FindBestInteractable(nullptr);
+	if (Best != FocusedActor.Get())
+	{
+		FocusedActor = Best;
+		OnFocusChanged.Broadcast(Best);
+	}
+}
+
+bool UInteractionComponent::TryInteractWith(TSubclassOf<UInterface> RequiredInterface)
+{
+	AActor* Owner = GetOwner();
+	AActor* Target = FindBestInteractable(RequiredInterface);
+	if (!Target || !Owner)
+	{
+		return false;
+	}
+	UE_LOG(LogIstanbul, Log, TEXT("%s interacts with %s"), *Owner->GetName(), *Target->GetName());
+	IIstanbulInteractable::Execute_Interact(Target, Owner);
+	UpdateFocus();
+	return true;
+}
+
+AActor* UInteractionComponent::FindBestInteractable(TSubclassOf<UInterface> RequiredInterface) const
+{
 	AActor* Owner = GetOwner();
 	UWorld* World = GetWorld();
 	if (!Owner || !World)
 	{
-		return;
+		return nullptr;
 	}
 
 	const FVector Origin = Owner->GetActorLocation();
@@ -80,6 +104,10 @@ void UInteractionComponent::UpdateFocus()
 		{
 			continue;
 		}
+		if (RequiredInterface && !Candidate->GetClass()->ImplementsInterface(RequiredInterface))
+		{
+			continue;
+		}
 		if (!IIstanbulInteractable::Execute_CanInteract(Candidate, Owner))
 		{
 			continue;
@@ -103,11 +131,7 @@ void UInteractionComponent::UpdateFocus()
 		}
 	}
 
-	if (Best != FocusedActor.Get())
-	{
-		FocusedActor = Best;
-		OnFocusChanged.Broadcast(Best);
-	}
+	return Best;
 }
 
 bool UInteractionComponent::TryInteract()

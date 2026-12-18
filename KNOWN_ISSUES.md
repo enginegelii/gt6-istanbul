@@ -1,10 +1,16 @@
 # KNOWN ISSUES
 - MSVC 14.52.37025 is newer than UE 5.8's preferred toolchain; UBT prints "not a preferred version" and engine header `Attribute.h` emits warning C4864. Build succeeds. If problems appear, install the MSVC v14.50 (VS 18.0 LTSC) component via Visual Studio Installer.
 - Blender is not installed; Blender-based asset scripts cannot run yet.
-- Free disk space on C: is ~51 GB; DerivedDataCache and shader compilation will grow quickly once content exists.
+- Free disk space on C: is ~48 GB; DerivedDataCache and shader compilation will grow quickly once content exists.
 - GitHub repository is public — do not commit licensed third-party assets whose license forbids redistribution.
 - Crouch only changes the capsule: ABP_Unarmed has no crouch animations, so the body still stands.
 - First-person view hides the full body from the player (no first-person arms rig yet).
 - Character body is Epic template content kept locally only (git-ignored while the repo is public). A fresh clone needs `Tools/AssetPipeline/import_epic_mannequin.ps1`, otherwise the character is invisible (capsule only).
 - Test map uses engine basic shapes and flat-colour development materials (temporary development geometry).
 - Mouse sensitivity / gamepad look rates are first guesses, not tuned by hand.
+- No swim animation: ABP_Unarmed has no swim state, so the body keeps the falling/idle pose while swimming.
+- Climbing out of water is an instant snap onto the edge (no climb animation / motion warping yet).
+- Boat hull is placeholder geometry (boxes); no wake effect, no engine or horn sound (horn only logs).
+- Water physics surface is flat: buoyancy uses a fixed surface height, so the boat does not react to waves yet. The Water plugin body is visual only (collision disabled).
+- Helm camera hides the driver body.
+- Thrust/drag/rudder numbers are first guesses, tuned only against automated measurements.

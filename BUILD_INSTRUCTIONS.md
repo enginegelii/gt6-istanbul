@@ -17,6 +17,7 @@ Regenerate project-owned assets (optional, already committed):
 ```
 UnrealEditor-Cmd.exe IstanbulLivingCity.uproject -run=pythonscript -script=<abs>\Tools\UnrealPython\create_input_assets.py -nullrhi -unattended
 UnrealEditor-Cmd.exe IstanbulLivingCity.uproject -ExecutePythonScript="<abs>\Tools\UnrealPython\create_test_map.py" -nullrhi -unattended
+UnrealEditor-Cmd.exe IstanbulLivingCity.uproject -ExecutePythonScript="<abs>\Tools\UnrealPython\create_water_map.py" -nullrhi -unattended
 ```
 
 ## Open in editor
@@ -36,3 +37,11 @@ Right-click `IstanbulLivingCity.uproject` → *Generate Visual Studio project fi
 "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/Dev/L_CharacterTest -game -nullrhi -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Character" -TestExit="Automation Test Queue Empty" -log
 ```
 Look for `Test Completed. Result={Success} ... Istanbul.Character.Gameplay`.
+
+Water and boat test (map `/Game/Maps/Dev/L_WaterTest`):
+```
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/Dev/L_WaterTest -game -nullrhi -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Water" -TestExit="Automation Test Queue Empty" -log
+```
+Look for `Test Completed. Result={Success} ... Istanbul.Water.SwimAndBoat`.
+
+To play the water map: open the project, Content Browser -> Content/Maps/Dev/L_WaterTest, then Play.

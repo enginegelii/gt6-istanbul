@@ -28,6 +28,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Istanbul|Interaction")
 	void UpdateFocus();
 
+	/** Interacts with the best nearby interactable that also implements RequiredInterface (e.g. vehicles for F). */
+	UFUNCTION(BlueprintCallable, Category = "Istanbul|Interaction")
+	bool TryInteractWith(TSubclassOf<UInterface> RequiredInterface);
+
 	UFUNCTION(BlueprintPure, Category = "Istanbul|Interaction")
 	AActor* GetFocusedActor() const { return FocusedActor.Get(); }
 
@@ -55,6 +59,7 @@ protected:
 
 private:
 	FVector GetViewDirection() const;
+	AActor* FindBestInteractable(TSubclassOf<UInterface> RequiredInterface) const;
 
 	TWeakObjectPtr<AActor> FocusedActor;
 	FTimerHandle UpdateTimer;

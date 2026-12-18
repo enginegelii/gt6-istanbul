@@ -26,7 +26,7 @@ class ISTANBULLIVINGCITY_API AIstanbulCharacter : public ACharacter
 	GENERATED_BODY()
 
 public:
-	AIstanbulCharacter();
+	AIstanbulCharacter(const FObjectInitializer& ObjectInitializer);
 
 	virtual void PostInitializeComponents() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
@@ -48,6 +48,22 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Istanbul|Camera")
 	void SetLookBehind(bool bEnabled) { bLookBehind = bEnabled; }
 
+	UFUNCTION(BlueprintPure, Category = "Istanbul|Movement")
+	bool IsSwimming() const;
+
+	/** While swimming: climbs onto a reachable ledge (quay, pier, boat deck) in front. */
+	UFUNCTION(BlueprintCallable, Category = "Istanbul|Movement")
+	bool TryClimbOutOfWater();
+
+	/** Called by vehicles. Attaches the character to the seat with movement/collision off. */
+	void EnterVehicleSeat(USceneComponent* Seat);
+
+	/** Called by vehicles. Detaches and places the character at a validated location. */
+	void ExitVehicleAt(const FVector& Location, const FRotator& Rotation);
+
+	UFUNCTION(BlueprintPure, Category = "Istanbul|Vehicle")
+	AActor* GetCurrentVehicle() const { return CurrentVehicle.Get(); }
+
 	USpringArmComponent* GetCameraBoom() const { return CameraBoom; }
 	UCameraComponent* GetThirdPersonCamera() const { return ThirdPersonCamera; }
 	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
@@ -68,6 +84,12 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Istanbul|Movement")
 	float CrouchSpeed = 160.f;
 
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Istanbul|Movement")
+	float SwimSpeed = 160.f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category = "Istanbul|Movement")
+	float FastSwimSpeed = 260.f;
+
 protected:
 	void Move(const FInputActionValue& Value);
 	void Look(const FInputActionValue& Value);
@@ -75,7 +97,10 @@ protected:
 	void SprintCompleted(const FInputActionValue& Value);
 	void JumpStarted(const FInputActionValue& Value);
 	void JumpCompleted(const FInputActionValue& Value);
+	void JumpHeld(const FInputActionValue& Value);
 	void CrouchPressed(const FInputActionValue& Value);
+	void CrouchHeld(const FInputActionValue& Value);
+	void EnterVehiclePressed(const FInputActionValue& Value);
 	void InteractPressed(const FInputActionValue& Value);
 	void ToggleCameraPressed(const FInputActionValue& Value);
 	void LookBehindStarted(const FInputActionValue& Value);
@@ -130,9 +155,13 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Istanbul|Input")
 	TSoftObjectPtr<UInputAction> LookBehindAction;
 
+	UPROPERTY(EditAnywhere, Category = "Istanbul|Input")
+	TSoftObjectPtr<UInputAction> EnterVehicleAction;
+
 private:
 	void ApplyMovementSpeed();
 
 	bool bIsSprinting = false;
 	bool bLookBehind = false;
+	TWeakObjectPtr<AActor> CurrentVehicle;
 };

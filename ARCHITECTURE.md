@@ -1,7 +1,7 @@
 # ARCHITECTURE
 
 - Engine: UE 5.8.4, single runtime module `IstanbulLivingCity` (`Source/IstanbulLivingCity`).
-- Folder layout inside the module follows CLAUDE.md §21 (Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, AI/, Traffic/, Crowd/, Environment/, Weather/, Time/, Navigation/, Economy/, Missions/, SaveSystem/, UI/). Present: Core/, Player/, Camera/, Interaction/, UI/, Tests/.
+- Folder layout inside the module follows CLAUDE.md §21 (Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, AI/, Traffic/, Crowd/, Environment/, Weather/, Time/, Navigation/, Economy/, Missions/, SaveSystem/, UI/). Present: Core/, Player/, Camera/, Interaction/, Vehicles/, Marine/, UI/, Tests/.
 - Log category: `LogIstanbul` (`IstanbulLivingCity.h`).
 - Default game mode: `AIstanbulGameMode` (`Core/IstanbulGameMode.h`), set in `Config/DefaultEngine.ini`.
 - Rendering defaults: DX12 / SM6, Lumen GI + reflections, Virtual Shadow Maps, Nanite, TSR.
@@ -14,3 +14,11 @@
 - HUD: canvas placeholder until the UMG/CommonUI phase. UI text is Turkish via LOCTEXT.
 - Content generation: `Tools/UnrealPython/*.py` (assets via AssetTools/factories; maps via full editor + `-ExecutePythonScript`).
 - Tests: `Source/IstanbulLivingCity/Tests/` (WITH_DEV_AUTOMATION_TESTS), run in `-game -nullrhi`.
+
+## Water and boats (Phase 1, step 3)
+- `AIstanbulWaterVolume` (Marine/): physics volume with `bWaterVolume`; a box root with overlap events (needed for physics volume detection). Registers with `UIstanbulWaterSubsystem`, which answers surface-height queries for buoyancy and swimming.
+- `UIstanbulCharacterMovementComponent`: immersion depth from the real surface height; switches falling to swimming inside water; swimming braking 0 (avoids CMC's low-speed velocity snap).
+- The Water plugin `WaterBodyCustom` is used for visuals only; gameplay water is our own volume, so gameplay does not depend on plugin internals.
+- `AIstanbulBoat` (Marine/): physics-simulated box hull + `UBuoyancyPhysicsComponent` (PrePhysics tick, per-point lift + damping, local drag). Thrust applied at the propeller only when submerged.
+- Vehicles share `IIstanbulVehicle` (Vehicles/; C++ only): `RequestExit(bDockOnly)`, `HasDriver()`. Boarding goes through `IIstanbulInteractable`; F on foot calls `UInteractionComponent::TryInteractWith(UIstanbulVehicle)`.
+- Each pawn adds its own mapping context (`IMC_OnFoot`, `IMC_Boat`) on possession and removes it from the previous controller.

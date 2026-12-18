@@ -17,6 +17,10 @@
 #include "InputMappingContext.h"
 #include "Interaction/InteractionComponent.h"
 #include "IstanbulLivingCity.h"
+#include "Marine/IstanbulWaterVolume.h"
+#include "Player/IstanbulCharacterMovementComponent.h"
+#include "Vehicles/IstanbulVehicle.h"
+#include "Engine/World.h"
 
 namespace IstanbulCharacterPaths
 {
@@ -31,7 +35,8 @@ static TSoftObjectPtr<T> MakeInputPath(const TCHAR* SubPath, const TCHAR* Name)
 	return TSoftObjectPtr<T>(FSoftObjectPath(FString::Printf(TEXT("%s%s/%s.%s"), IstanbulCharacterPaths::InputRoot, SubPath, Name, Name)));
 }
 
-AIstanbulCharacter::AIstanbulCharacter()
+AIstanbulCharacter::AIstanbulCharacter(const FObjectInitializer& ObjectInitializer)
+	: Super(ObjectInitializer.SetDefaultSubobjectClass<UIstanbulCharacterMovementComponent>(ACharacter::CharacterMovementComponentName))
 {
 	PrimaryActorTick.bCanEverTick = false;
 
@@ -99,6 +104,7 @@ AIstanbulCharacter::AIstanbulCharacter()
 	InteractAction = MakeInputPath<UInputAction>(TEXT("/Actions"), TEXT("IA_Interact"));
 	ToggleCameraAction = MakeInputPath<UInputAction>(TEXT("/Actions"), TEXT("IA_ToggleCamera"));
 	LookBehindAction = MakeInputPath<UInputAction>(TEXT("/Actions"), TEXT("IA_LookBehind"));
+	EnterVehicleAction = MakeInputPath<UInputAction>(TEXT("/Actions"), TEXT("IA_EnterVehicle"));
 }
 
 void AIstanbulCharacter::PostInitializeComponents()
@@ -134,6 +140,20 @@ UInputMappingContext* AIstanbulCharacter::GetOnFootMappingContext() const
 void AIstanbulCharacter::NotifyControllerChanged()
 {
 	Super::NotifyControllerChanged();
+
+	if (APlayerController* OldPC = Cast<APlayerController>(PreviousController))
+	{
+		if (OldPC != Controller)
+		{
+			if (UEnhancedInputLocalPlayerSubsystem* OldSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(OldPC->GetLocalPlayer()))
+			{
+				if (UInputMappingContext* Context = GetOnFootMappingContext())
+				{
+					OldSubsystem->RemoveMappingContext(Context);
+				}
+			}
+		}
+	}
 
 	if (APlayerController* PC = Cast<APlayerController>(Controller))
 	{
@@ -180,7 +200,10 @@ void AIstanbulCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	Bind(SprintAction, ETriggerEvent::Completed, this, &AIstanbulCharacter::SprintCompleted);
 	Bind(JumpAction, ETriggerEvent::Started, this, &AIstanbulCharacter::JumpStarted);
 	Bind(JumpAction, ETriggerEvent::Completed, this, &AIstanbulCharacter::JumpCompleted);
+	Bind(JumpAction, ETriggerEvent::Triggered, this, &AIstanbulCharacter::JumpHeld);
 	Bind(CrouchAction, ETriggerEvent::Started, this, &AIstanbulCharacter::CrouchPressed);
+	Bind(CrouchAction, ETriggerEvent::Triggered, this, &AIstanbulCharacter::CrouchHeld);
+	Bind(EnterVehicleAction, ETriggerEvent::Started, this, &AIstanbulCharacter::EnterVehiclePressed);
 	Bind(InteractAction, ETriggerEvent::Started, this, &AIstanbulCharacter::InteractPressed);
 	Bind(ToggleCameraAction, ETriggerEvent::Started, this, &AIstanbulCharacter::ToggleCameraPressed);
 	Bind(LookBehindAction, ETriggerEvent::Started, this, &AIstanbulCharacter::LookBehindStarted);
@@ -212,9 +235,125 @@ void AIstanbulCharacter::Look(const FInputActionValue& Value)
 
 void AIstanbulCharacter::SprintStarted(const FInputActionValue&) { SetSprinting(true); }
 void AIstanbulCharacter::SprintCompleted(const FInputActionValue&) { SetSprinting(false); }
-void AIstanbulCharacter::JumpStarted(const FInputActionValue&) { Jump(); }
+void AIstanbulCharacter::JumpStarted(const FInputActionValue&)
+{
+	if (IsSwimming())
+	{
+		TryClimbOutOfWater();
+		return;
+	}
+	Jump();
+}
+
 void AIstanbulCharacter::JumpCompleted(const FInputActionValue&) { StopJumping(); }
-void AIstanbulCharacter::CrouchPressed(const FInputActionValue&) { ToggleCrouch(); }
+
+void AIstanbulCharacter::JumpHeld(const FInputActionValue&)
+{
+	if (IsSwimming())
+	{
+		AddMovementInput(FVector::UpVector, 1.f); // swim upward
+	}
+}
+
+void AIstanbulCharacter::CrouchPressed(const FInputActionValue&)
+{
+	if (!IsSwimming())
+	{
+		ToggleCrouch();
+	}
+}
+
+void AIstanbulCharacter::CrouchHeld(const FInputActionValue&)
+{
+	if (IsSwimming())
+	{
+		AddMovementInput(FVector::UpVector, -1.f); // dive
+	}
+}
+
+void AIstanbulCharacter::EnterVehiclePressed(const FInputActionValue&)
+{
+	Interaction->TryInteractWith(UIstanbulVehicle::StaticClass());
+}
+
+bool AIstanbulCharacter::IsSwimming() const
+{
+	return GetCharacterMovement() && GetCharacterMovement()->IsSwimming();
+}
+
+bool AIstanbulCharacter::TryClimbOutOfWater()
+{
+	UWorld* World = GetWorld();
+	const AIstanbulWaterVolume* Water = Cast<AIstanbulWaterVolume>(GetCharacterMovement()->GetPhysicsVolume());
+	if (!World || !Water || !IsSwimming())
+	{
+		return false;
+	}
+
+	const float Radius = GetCapsuleComponent()->GetScaledCapsuleRadius();
+	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	const float SurfaceZ = Water->GetSurfaceZ();
+	const FRotator Yaw(0.f, (Controller ? Controller->GetControlRotation() : GetActorRotation()).Yaw, 0.f);
+	const FVector Forward = Yaw.Vector();
+
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(IstanbulClimbOut), false, this);
+	// Probe a few distances in front for a walkable top surface within reach above the water.
+	for (const float Reach : { 50.f, 80.f, 110.f })
+	{
+		const FVector XY = GetActorLocation() + Forward * (Radius + Reach);
+		const FVector Start(XY.X, XY.Y, SurfaceZ + 200.f);
+		const FVector End(XY.X, XY.Y, SurfaceZ - 40.f);
+		FHitResult Hit;
+		if (!World->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Params))
+		{
+			continue;
+		}
+		if (Hit.ImpactNormal.Z < 0.7f || Hit.ImpactPoint.Z < SurfaceZ - 20.f || Hit.ImpactPoint.Z > SurfaceZ + 170.f)
+		{
+			continue;
+		}
+		const FVector Target = Hit.ImpactPoint + FVector(0.f, 0.f, HalfHeight + 3.f) + Forward * 15.f;
+		const bool bBlocked = World->OverlapBlockingTestByChannel(Target, FQuat::Identity, ECC_Pawn,
+			FCollisionShape::MakeCapsule(Radius, HalfHeight), Params);
+		if (bBlocked)
+		{
+			continue;
+		}
+		GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+		SetActorLocationAndRotation(Target, Yaw, false, nullptr, ETeleportType::TeleportPhysics);
+		UE_LOG(LogIstanbul, Log, TEXT("Climbed out of the water onto %s"), *GetNameSafe(Hit.GetActor()));
+		return true;
+	}
+	return false;
+}
+
+void AIstanbulCharacter::EnterVehicleSeat(USceneComponent* Seat)
+{
+	if (!Seat)
+	{
+		return;
+	}
+	SetSprinting(false);
+	SetLookBehind(false);
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+	SetActorEnableCollision(false);
+	AttachToComponent(Seat, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+	CurrentVehicle = Seat->GetOwner();
+}
+
+void AIstanbulCharacter::ExitVehicleAt(const FVector& Location, const FRotator& Rotation)
+{
+	DetachFromActor(FDetachmentTransformRules::KeepWorldTransform);
+	SetActorEnableCollision(true);
+	SetActorLocationAndRotation(Location, FRotator(0.f, Rotation.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	GetCharacterMovement()->SetMovementMode(MOVE_Falling);
+	CurrentVehicle = nullptr;
+}
 void AIstanbulCharacter::ToggleCameraPressed(const FInputActionValue&) { ToggleCameraMode(); }
 void AIstanbulCharacter::LookBehindStarted(const FInputActionValue&) { SetLookBehind(true); }
 void AIstanbulCharacter::LookBehindCompleted(const FInputActionValue&) { SetLookBehind(false); }
@@ -227,7 +366,7 @@ void AIstanbulCharacter::InteractPressed(const FInputActionValue&)
 void AIstanbulCharacter::SetSprinting(bool bNewSprinting)
 {
 	bIsSprinting = bNewSprinting;
-	if (bIsSprinting && bIsCrouched)
+	if (bIsSprinting && bIsCrouched && !IsSwimming())
 	{
 		UnCrouch();
 	}
@@ -256,6 +395,7 @@ void AIstanbulCharacter::ApplyMovementSpeed()
 {
 	GetCharacterMovement()->MaxWalkSpeed = bIsSprinting ? SprintSpeed : RunSpeed;
 	GetCharacterMovement()->MaxWalkSpeedCrouched = CrouchSpeed;
+	GetCharacterMovement()->MaxSwimSpeed = bIsSprinting ? FastSwimSpeed : SwimSpeed;
 }
 
 FRotator AIstanbulCharacter::GetViewRotation() const

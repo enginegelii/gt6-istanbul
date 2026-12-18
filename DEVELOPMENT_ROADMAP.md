@@ -4,7 +4,7 @@ Follows CLAUDE.md §25.
 - [ ] Phase 1 — Playable foundation
   - [x] Character, cameras, input, interaction foundation, test map
   - [ ] Car + entry/exit
-  - [ ] Water, boat, swimming
+  - [x] Water, boat, swimming (wake, swim animation and sounds still missing)
   - [ ] Save system
 - [ ] Phase 2 — Galata district
 - [ ] Phase 3 — Karaköy and Eminönü
