@@ -22,3 +22,4 @@
 - The opposite shore (Eminönü/Sirkeci) is bare flat terrain; Galata Bridge, Eminönü, piers, traffic, NPCs are not built yet.
 - OSM extract was fetched with the OSM API fallback because Overpass returned 502 (busy). Checksums of the inputs used are in `Tools/GIS/data_inputs.json`; a fresh download may differ because OSM changes.
 - Sun at 17:30 on 15 July is still 32.6° high (sunset ~20:35), so the "low sun" mood of the spec comes later in the evening.
+- The generated Galata map (`Content/Maps/L_Galata.umap`) and meshes (`Content/Districts/Galata/Generated/`) are not in the public repo (owner's decision, 2026-12-18): they are git-ignored. A fresh clone must run the Tools/GIS pipeline and `create_galata_map.py` (see BUILD_INSTRUCTIONS.md) before the default map exists. On the owner's PC a snapshot is kept on the local-only branch `local/galata-generated`.

@@ -43,3 +43,8 @@ __pycache__/
 
 # GIS raw downloads and processed derivatives (third-party data, not redistributed)
 /Tools/GIS/data/
+
+# Generated Galata map + meshes (derived from OSM/Copernicus). Kept local only by the owner's decision;
+# regenerate with Tools/UnrealPython/create_galata_map.py. Local snapshot: branch local/galata-generated.
+/Content/Maps/L_Galata.umap
+/Content/Districts/Galata/Generated/
