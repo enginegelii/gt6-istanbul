@@ -23,3 +23,18 @@
 - OSM extract was fetched with the OSM API fallback because Overpass returned 502 (busy). Checksums of the inputs used are in `Tools/GIS/data_inputs.json`; a fresh download may differ because OSM changes.
 - Sun at 17:30 on 15 July is still 32.6° high (sunset ~20:35), so the "low sun" mood of the spec comes later in the evening.
 - The generated Galata map (`Content/Maps/L_Galata.umap`) and meshes (`Content/Districts/Galata/Generated/`) are not in the public repo (owner's decision, 2026-12-18): they are git-ignored. A fresh clone must run the Tools/GIS pipeline and `create_galata_map.py` (see BUILD_INSTRUCTIONS.md) before the default map exists. On the owner's PC a snapshot is kept on the local-only branch `local/galata-generated`.
+
+## City map L_Istanbul (2026-12-26)
+- New C++ was built and tested in a scratch copy of the project, not yet in the project's own Binaries (the owner's game window was open). `Oyunu_Baslat.bat` builds first.
+- Pedestrians, vendors and the player are engine mannequins without clothes or faces (unacceptable as final; needs real character assets).
+- Cars are simple original lofted bodies (500-800 triangles), no interiors, no door animation, no damage, no sound. Not Chaos Vehicles.
+- Shadowed facades are dark and flat; the sky is dull. Lighting is a fixed sun, no time of day, no weather, no street light sources.
+- Screenshot view "GalataStreet" is taken from inside a building (floating window frames visible); the view point needs moving. Facade pieces were not checked street by street.
+- Galata ground height still comes from the surface model (tower base about 48 m instead of about 35 m).
+- Buildings outside the play zone and the backdrop are plain massing with procedural window shading; no interiors anywhere; doors do not open.
+- Traffic: no lane changes, overtaking, parking, turn signals, horns or buses stops; lights have no visible lamp state; junction priority is approximate, so cars can
+  cut each other at complex junctions. Cars and people only exist around the player. Stuck cars are removed when out of sight.
+- Pedestrians follow lines without navmesh: they can get stuck on street furniture (they turn back after 2.5 s) and do not use crossings deliberately.
+- Parked cars stand on the promenade (pedestrian area) so that they are next to the start.
+- The map and all generated meshes/textures are local only (OSM/Copernicus derived or third party); a fresh clone must run the pipeline (BUILD_INSTRUCTIONS.md).
+- Performance not profiled. Single non-partitioned level with 6.7 M source triangles (Nanite).

@@ -6,6 +6,9 @@
 //       -ExecCmds="Automation RunTests Istanbul.Visual.Screenshots" -TestExit="Automation Test Queue Empty"
 // Output: <Project>/Documentation/Screenshots/<Map>_<View>.png
 
+#include "ShaderCompiler.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/AutomationTest.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -93,11 +96,30 @@ public:
 				}
 			}
 			Views.Insert({ TEXT("Player"), FVector::ZeroVector, FRotator::ZeroRotator }, 0);
+			// Optional filter: -IstShots=Start,Aerial
+			FString Filter;
+			if (FParse::Value(FCommandLine::Get(), TEXT("IstShots="), Filter, false))
+			{
+				TArray<FString> Names;
+				Filter.ParseIntoArray(Names, TEXT(","));
+				Views.RemoveAll([&Names](const IstanbulScreenshotTests::FView& V) { return !Names.Contains(V.Name); });
+				if (Views.IsEmpty())
+				{
+					Test->AddError(TEXT("IstShots matched no view."));
+					return true;
+				}
+			}
 			OutDir = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("Documentation/Screenshots"));
 			IFileManager::Get().MakeDirectory(*OutDir, true);
 			BeginView();
 		}
 
+		// First run on a new map: wait for shaders (and meshes that are still being built) before taking pictures.
+		if (!bRequested && Now - Start < 900.0 && GShaderCompilingManager && GShaderCompilingManager->GetNumRemainingJobs() > 0)
+		{
+			ViewStart = Now;
+			return false;
+		}
 		const double T = Now - ViewStart;
 		if (!bRequested && T > SettleSeconds)
 		{

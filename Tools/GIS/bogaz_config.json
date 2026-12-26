@@ -1,0 +1,8 @@
+{
+  "region": "bogaz",
+  "description": "Karakoy / Galataport promenade on the Bosphorus, Galata, Galata Bridge, Eminonu, Sultanahmet skyline, Maiden's Tower and the Uskudar shore.",
+  "bbox": { "south": 41.0030, "west": 28.9580, "north": 41.0340, "east": 29.0220 },
+  "origin_lat": 41.02563, "origin_lon": 28.97416,
+  "utm_zone": 35,
+  "seed": 1453
+}

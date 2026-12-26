@@ -339,6 +339,47 @@ bool AIstanbulBoat::FindDockExit(FVector& OutLocation) const
 			bFound = true;
 		}
 	}
+	if (bFound)
+	{
+		return true;
+	}
+
+	// No authored dock nearby: accept any walkable quay or shore surface a little above the water next to the boat.
+	FCollisionQueryParams TraceParams(SCENE_QUERY_STAT(BoatShoreSearch), true, this);
+	if (Driver.IsValid())
+	{
+		TraceParams.AddIgnoredActor(Driver.Get());
+	}
+	for (const float Radius : { 260.f, 380.f, 500.f, DockSearchRadius })
+	{
+		for (int32 Step = 0; Step < 16; ++Step)
+		{
+			const float Angle = Step * (2.f * PI / 16.f);
+			const FVector Point = BoatLocation + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.f) * Radius;
+			FHitResult Hit;
+			if (!World->LineTraceSingleByChannel(Hit, Point + FVector(0, 0, 450.f), Point - FVector(0, 0, 60.f), ECC_Visibility, TraceParams) || Hit.bStartPenetrating)
+			{
+				continue;
+			}
+			const float Rise = Hit.ImpactPoint.Z - BoatLocation.Z;
+			if (Hit.ImpactNormal.Z < 0.75f || Rise < 30.f || Rise > 380.f)
+			{
+				continue;
+			}
+			const FVector Candidate = Hit.ImpactPoint + FVector(0, 0, HalfHeight + 5.f);
+			const float DistSq = FVector::DistSquared2D(Candidate, BoatLocation);
+			if (DistSq < BestDistSq && IsCapsuleSpotFree(Candidate))
+			{
+				BestDistSq = DistSq;
+				OutLocation = Candidate;
+				bFound = true;
+			}
+		}
+		if (bFound)
+		{
+			break;
+		}
+	}
 	return bFound;
 }
 

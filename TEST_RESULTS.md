@@ -65,3 +65,30 @@ NOT TESTED: reverse, neutral, boat cameras, nav lights, horn, diving depth, wave
 
 First playable acceptance test (steps 1–25): NOT IMPLEMENTED (step 1–3 partially available on the test map, not on Galata).
 
+
+## 2026-12-26 — city map `/Game/Maps/L_Istanbul` (run in a scratch copy of the project, same source and content)
+`Istanbul.City.DriveTrafficPeople` (headless, -nullrhi): **PASSED**.
+
+| Check | Measured |
+|---|---|
+| Player start | on foot at (65280, 5879, 266) cm, on the Karakoy promenade |
+| Parked hatchback | 4 wheels on ground, upright, still |
+| Enter car (interaction) | player possesses the car |
+| Full throttle 2.5 s | 36.0 km/h, 12.8 m, gear 2 |
+| Full brake from 36 km/h | stopped in 0.9 s |
+| Exit car | player on foot next to the car |
+| Traffic after 25 s | 1,656 lanes, 44 cars, 35 moving, best average 29.6 km/h |
+| Pedestrians after 25 s | 1,168 walk lines, 42 people, 31 walking |
+| Greeting a pedestrian | answered ("Vapur kaçta kalkıyor?") |
+| Buying a simit | balance 2500 -> 2485 TL |
+
+`Istanbul.Visual.Screenshots` on L_Istanbul: **PASSED**, 15 views rendered; 9 kept in `Documentation/Screenshots/L_Istanbul_*.png` and inspected by eye
+(start promenade, cars, street with traffic, Galata Tower, Galata Bridge, Yeni Cami, Maiden's Tower, two aerials).
+
+NOT TESTED on this map: steering feel, handbrake, reverse, car cameras, headlights, collisions between cars, pedestrians hit by cars (ragdoll), bumping complaints,
+taking a traffic car, red-light behaviour in detail, boat and swimming, walking up to Galata, the bridge crossing on foot, frame rate and memory.
+`Istanbul.Character`, `Istanbul.Water`, `Istanbul.Galata` were not re-run after these changes.
+
+First playable acceptance test: 1 launch NOT TESTED (real binaries not rebuilt yet), 2 spawn near Galata Tower: start moved to the waterfront at the owner's request,
+5 interact with NPC PASSED (automated), 6-7 enter and drive a car PASSED (automated, straight line only), 9 exit car PASSED, 19 buy a simit PASSED (automated),
+all other steps NOT TESTED or NOT IMPLEMENTED (20-25 weather, night, save/load: NOT IMPLEMENTED).

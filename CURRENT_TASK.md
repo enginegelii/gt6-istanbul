@@ -1,10 +1,18 @@
 # CURRENT TASK
-Phase 2, first pass of Galata finished: geodata pipeline + generated `L_Galata` (Galata Tower -> Karakoy shore, Golden Horn).
+The game now runs on the generated city map `/Game/Maps/L_Istanbul` (Karakoy/Galataport waterfront start, Galata, Galata Bridge, Eminonu,
+Sultanahmet, Maiden's Tower, Uskudar shore) with drivable cars, lane traffic, pedestrians and simit vendors (2026-12-26).
 
-Relevant files: `Tools/GIS/*`, `Tools/UnrealPython/create_galata_map.py`, `Source/IstanbulLivingCity/Environment/IstanbulGeoEditorLibrary.*`,
-`Tests/IstanbulGalataTests.cpp`, `Tests/IstanbulScreenshotTests.cpp`, `DATA_LICENSES.md`.
+Relevant files: `Tools/City/*` (offline generator), `Tools/UnrealPython/create_city_map.py` (import + map build),
+`Source/IstanbulLivingCity/Vehicles/IstanbulCar.*`, `Traffic/TrafficWorldSubsystem.*`, `Crowd/*`, `Economy/EconomySubsystem.h`,
+`Tests/IstanbulCityTests.cpp`, `Tests/IstanbulScreenshotTests.cpp`.
+
+State of the real project binaries: the new C++ was compiled and tested in a scratch copy of the project (junctions to Source/Config/Content/Tools)
+because the owner's game window was open and locked the DLL. `Oyunu_Baslat.bat` now builds before it starts the game.
 
 Next actionable steps:
-1. Decide whether the generated L_Galata map and meshes (contain OSM/Copernicus-derived geometry) go to the public repo.
-2. Improve the terrain ground estimate (DSM includes roofs; tower ground ~48 m vs cited 35 m), e.g. with an open DTM or survey points.
-3. Replace blockout: Galata Tower hero mesh with accessible interior, facade kits per district, street surfaces with curbs.
+1. Owner plays the map; collect feedback (driving feel, traffic density, look of people and cars).
+2. Characters: replace the mannequins (pedestrians and player) with real people; add vault/mantle, getting hit, sitting, phone.
+3. Day/night and weather system driving `MPC_City` (Night, Wet), street lights, window lights.
+4. Wire the generated motorboat hull into `AIstanbulBoat`; ferries; docking points on the new map (`city.json` `landing`).
+5. World Partition / streaming, HLODs, performance profiling (nothing has been profiled yet).
+6. Fix list in KNOWN_ISSUES.md (ground height at Galata, view "GalataStreet" camera inside a building, dark shadow sides).

@@ -2,6 +2,9 @@
 
 Current phase: **Phase 2 — Galata district (first pass done)**. Phase 1 steps 2–3 (character, water, boat) and step 4 (first Galata map from real geodata) done.
 
+**Update 2026-12-26: Phase 3/4 first pass.** Default map is now `/Game/Maps/L_Istanbul`, a generated 5.4 x 3.4 km piece of the real city
+around the entrance of the Bosphorus, with traffic, pedestrians and drivable cars. See "Completed (city map, 2026-12-26)" below.
+
 ## Environment (detected 2026-12-18)
 | Item | Value |
 |---|---|
@@ -96,3 +99,28 @@ Istanbul.Character.Gameplay: PASSED. Istanbul.Water.SwimAndBoat: PASSED (see TES
 1. Hero Galata Tower (masonry, roof, balcony, interior stair, observation deck).
 2. Facade kit for historical Galata + street surfaces with curbs and real stairs.
 3. Galata Bridge, Eminönü waterfront, ferry.
+
+## Completed (city map, traffic, people, cars — 2026-12-26)
+- Offline city generator `Tools/City` (Python: numpy, scipy, shapely, mapbox-earcut, Pillow), deterministic (seed 1453): 11,277 OSM buildings
+  (1,420 detailed with facade kit pieces in the play zone), 2,302 roads with sidewalks/curbs/markings, 1,855 footways, 259 stairs, quays, 206 tiles,
+  137k instanced windows/doors/balconies/shop fronts/street furniture/trees, lane graph (1,656 lanes, 151 signalised lane ends) and 1,168 walk lines.
+- Landmarks as procedural approximations (not scans): Galata Tower, Galata Bridge (two levels, bascule towers, rails), 12 mosques, Hagia Sophia,
+  Maiden's Tower, Tophane clock tower, far Bosphorus Bridge, backdrop city + terrain outside the play area.
+- Unreal import: `UIstanbulGeoEditorLibrary::ImportCityMesh / AddCityInstances / SaveCityPackages`, `create_city_map.py` (27 CC0 Poly Haven surface sets,
+  own masters M_CitySurface/Paint/Glass/Facade/Sign/Poster/Flag/Leaves/CarPaint, 467 Nanite meshes, map build). **Compiled, Tested (headless), Visually verified (screenshots)**.
+- Start: `PlayerStart_KarakoySahil` on the Karakoy/Galataport promenade, 5 m from the quay edge, facing along the water. **Tested** (player lands and stands there).
+- `AIstanbulCar` (6 types: hatchback, sedan, taxi, SUV, minibus/van, bus): raycast wheels on a Chaos rigid body, suspension, friction circle, drive layouts,
+  brakes, handbrake, speed-sensitive steering, 4 cameras, headlights, enter/exit with exit validation. 4 parked cars beside the start. **Tested**: enter, accelerate, brake, exit.
+  Deviation from the spec: not Chaos Vehicles (no skeletal car assets exist); documented in ARCHITECTURE.md.
+- `UTrafficWorldSubsystem`: up to 44 cars around the player on the lane graph; intelligent-driver following, bend and turn speeds, two-phase lights, give-way at
+  junctions, brakes for the player/pedestrians/loose cars, spawn and despawn out of sight, stuck-car removal. Traffic cars can be stopped and taken. **Tested** (44 cars, 35 moving).
+- `UPedestrianWorldSubsystem` + `AIstanbulPedestrian`: up to 42 walkers on sidewalks, promenades and the bridge, 8 roles with different speeds, Turkish lines when
+  greeted (E), complaints when bumped, ragdoll when hit by a car and getting up again; 34 simit vendors at their carts selling simit for 15 TL. **Tested** (42 people, 31 walking, talk, buy).
+- `UEconomySubsystem` (wallet in TL, sandbox flag), HUD: car speed/gear/RPM, balance, subtitles, data attribution on L_Istanbul.
+
+## Partially done / missing on the city map
+- People and the player are still engine mannequins; cars are low-poly original bodies without interiors; no animals, no fishermen actors (rods are props), no ferries.
+- No time of day or weather yet (fixed late-afternoon sun); night lighting materials exist but nothing drives them.
+- Boat still uses the old box hull; docking on the new quays relies on the new "climb out anywhere walkable" fallback (compiled, **not tested** on this map).
+- No World Partition/HLOD, no profiling: performance is **not measured**.
+- Audio: none.

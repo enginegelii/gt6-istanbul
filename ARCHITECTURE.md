@@ -38,3 +38,12 @@
   - Roads and buildings merged into generated static meshes (GeometryScript) under `/Game/Districts/Galata/Generated`. Buildings are tiled at 150 m with complex-as-simple collision; roads have no collision, so walking happens on the landscape.
   - Quay walls tagged `Dock`, water volume + Water plugin surface at Z 0, tower placeholder, PlayerStart, boat, route TargetPoints (`GalataRoute`) and screenshot cameras (`IstanbulShot`).
 - `Istanbul.Visual.Screenshots` renders each map from its tagged cameras, or built-in views for the dev maps, into `Documentation/Screenshots`. Run it with `-RenderOffscreen` so it doesn't take over the desktop.
+
+## City pipeline and living-city systems (2026-12-26)
+- `Tools/City` builds the city offline from OSM + DEM into simple binary meshes (`.ilcm`), per-tile instance tables and JSON (`city.json`, `network.json`);
+  `create_city_map.py` imports them through `UIstanbulGeoEditorLibrary` and builds `/Game/Maps/L_Istanbul`. Runtime reads `Content/City/Data/network.json`.
+- Vehicles: `AIstanbulCar` is a pawn with its own raycast-wheel model on one Chaos rigid body. Chaos Vehicles needs skeletal vehicle meshes, which the project
+  cannot author yet (no Blender, no assets); revisit when real car assets exist. Traffic cars are the same class in kinematic mode (`SetAIControlled`).
+- `UTrafficWorldSubsystem` and `UPedestrianWorldSubsystem` are tickable world subsystems: one tick each, no per-actor ticks, no actor searches per frame.
+  Mass Entity / StateTree / Smart Objects are the planned replacement once agent counts must grow beyond a few dozen.
+- `UEconomySubsystem` is a game-instance subsystem (wallet).

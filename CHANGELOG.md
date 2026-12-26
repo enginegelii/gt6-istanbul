@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.3.0 — 2026-12-26 — Real Istanbul map, traffic, people, cars
+- New offline city generator (Tools/City) and Unreal importer; generated map L_Istanbul is the default map, start on the Karakoy waterfront.
+- Landmark approximations: Galata Tower, Galata Bridge, 12 mosques, Hagia Sophia, Maiden's Tower, clock tower, Bosphorus Bridge backdrop.
+- AIstanbulCar (6 types, raycast-wheel physics), UTrafficWorldSubsystem, UPedestrianWorldSubsystem, AIstanbulPedestrian, simit vendors, UEconomySubsystem.
+- HUD: car instruments, wallet, subtitles; attribution also on L_Istanbul. Boat: climb out onto any walkable quay when no dock actor is near.
+- Tests: Istanbul.City.DriveTrafficPeople; screenshot test waits for shaders and accepts -IstShots=.
+
 ## 0.0.4 — 2026-12-18 — Step 4: first version of Galata
 - Tools/GIS geodata pipeline: fetch_osm.py (Overpass + OSM API fallback), fetch_dem.py (Copernicus GLO-30), geotiff_reader.py, geo.py (UTM 35N / engine coordinates), build_galata_dataset.py; DATA_LICENSES.md.
 - UIstanbulGeoEditorLibrary::CreateLandscapeFromR16 (editor-only Landscape import); GeoReferencing + Landscape module dependencies.

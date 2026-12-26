@@ -9,6 +9,11 @@
 #include "Interaction/InteractionComponent.h"
 #include "Player/IstanbulCharacter.h"
 #include "Marine/IstanbulBoat.h"
+#include "Crowd/PedestrianWorldSubsystem.h"
+#include "Economy/EconomySubsystem.h"
+#include "Engine/GameInstance.h"
+#include "Traffic/TrafficWorldSubsystem.h"
+#include "Vehicles/IstanbulCar.h"
 
 #define LOCTEXT_NAMESPACE "IstanbulHUD"
 
@@ -25,10 +30,50 @@ void AIstanbulHUD::DrawHUD()
 	const AIstanbulCharacter* Character = Cast<AIstanbulCharacter>(GetOwningPawn());
 
 	// Data attribution required by the OpenStreetMap (ODbL) and Copernicus DEM licences on geodata-built maps.
-	if (GetWorld() && GetWorld()->GetMapName().Contains(TEXT("L_Galata")))
+	if (GetWorld() && (GetWorld()->GetMapName().Contains(TEXT("L_Galata")) || GetWorld()->GetMapName().Contains(TEXT("L_Istanbul"))))
 	{
 		static const FString Attribution = TEXT("Harita verisi \u00A9 OpenStreetMap katk\u0131c\u0131lar\u0131 (ODbL)  \u00B7  Y\u00FCkseklik: Copernicus WorldDEM-30 \u00A9 DLR e.V., Airbus DS");
 		DrawText(Attribution, FLinearColor(1.f, 1.f, 1.f, 0.55f), 24.f, Canvas->ClipY - 30.f, Font, 0.75f);
+	}
+
+	// Spoken lines of people nearby.
+	if (const UPedestrianWorldSubsystem* Crowd = GetWorld() ? GetWorld()->GetSubsystem<UPedestrianWorldSubsystem>() : nullptr)
+	{
+		const FText Line = Crowd->GetCurrentLine();
+		if (!Line.IsEmpty())
+		{
+			float W = 0.f, H = 0.f;
+			GetTextSize(Line.ToString(), W, H, Font, 1.25f);
+			const float X = (Canvas->ClipX - W) * 0.5f;
+			const float Y = Canvas->ClipY * 0.86f;
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.55f), X - 16.f, Y - 8.f, W + 32.f, H + 16.f);
+			DrawText(Line.ToString(), FLinearColor(1.f, 0.96f, 0.85f), X, Y, Font, 1.25f);
+		}
+	}
+	if (const UEconomySubsystem* Economy = GetGameInstance() ? GetGameInstance()->GetSubsystem<UEconomySubsystem>() : nullptr)
+	{
+		const FString Money = FString::Printf(TEXT("%d TL"), Economy->GetBalance());
+		float W = 0.f, H = 0.f;
+		GetTextSize(Money, W, H, Font, 1.1f);
+		DrawText(Money, FLinearColor(0.75f, 1.f, 0.75f, 0.9f), Canvas->ClipX - W - 28.f, 20.f, Font, 1.1f);
+	}
+
+	if (const AIstanbulCar* Car = Cast<AIstanbulCar>(GetOwningPawn()))
+	{
+		if (bShowControlsHint)
+		{
+			const FText Hint = LOCTEXT("CarHint", "W: Gaz   S: Fren / Geri   A/D: Direksiyon   Boşluk: El freni   R: Motor   F: İn   V: Kamera   L: Farlar   H: Korna   C: Arkana bak");
+			DrawText(Hint.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.75f), 24.f, 20.f, Font, 0.9f);
+		}
+		const int32 Gear = Car->GetGear();
+		const FString GearText = Gear < 0 ? TEXT("R") : Gear == 0 ? TEXT("N") : FString::FromInt(Gear);
+		const FString Status = FString::Printf(TEXT("%d km/s   Vites %s   %d d/dk   %s"), FMath::RoundToInt(Car->GetSpeedKmh()), *GearText, FMath::RoundToInt(Car->GetRPM() / 10.f) * 10,
+			*(Car->IsEngineRunning() ? LOCTEXT("EngineOn", "Motor: Açık") : LOCTEXT("EngineOff", "Motor: Kapalı")).ToString());
+		float W = 0.f, H = 0.f;
+		GetTextSize(Status, W, H, Font, 1.3f);
+		DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.45f), Canvas->ClipX - W - 48.f, Canvas->ClipY - H - 40.f, W + 28.f, H + 16.f);
+		DrawText(Status, FLinearColor::White, Canvas->ClipX - W - 34.f, Canvas->ClipY - H - 32.f, Font, 1.3f);
+		return;
 	}
 
 	if (const AIstanbulBoat* Boat = Cast<AIstanbulBoat>(GetOwningPawn()))
@@ -53,7 +98,7 @@ void AIstanbulHUD::DrawHUD()
 	if (bShowControlsHint)
 	{
 		const FText Hint = LOCTEXT("ControlsHint",
-			"WASD: Yürü   Shift: Koş   Boşluk: Zıpla   Ctrl: Çömel   E: Etkileşim   V: Kamera   C: Arkana bak");
+			"WASD: Yürü   Shift: Koş   Boşluk: Zıpla   Ctrl: Çömel   E: Etkileşim / Bin   V: Kamera   C: Arkana bak");
 		DrawText(Hint.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.75f), 24.f, 20.f, Font, 0.9f);
 
 		if (Character && Character->IsSwimming())
