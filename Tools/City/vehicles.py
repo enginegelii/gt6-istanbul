@@ -121,7 +121,7 @@ def body(kind):
 
 def wheel(r=.32, w=.21):
     t = Mesh()
-    t.lathe([(r * .58, -w / 2), (r * .93, -w / 2), (r, -w * .32), (r, w * .32), (r * .93, w / 2), (r * .58, w / 2)], 20, "rubber", (.10, .10, .10, 0))
+    t.lathe([(r * .58, -w / 2), (r * .93, -w / 2), (r, -w * .32), (r, w * .32), (r * .93, w / 2), (r * .58, w / 2)], 20, "rubber", (.035, .035, .037, 0))
     t.lathe([(0, w * .30), (r * .5, w * .34), (r * .60, w / 2 - .005)], 20, "metal", (.75, .76, .78, 0))
     t.lathe([(r * .60, -w / 2 + .005), (r * .5, -w * .34), (0, -w * .30)], 20, "metal", (.3, .3, .32, 0))
     for k in range(5):
@@ -177,6 +177,106 @@ def boat():
     return m
 
 
+MOTO_HEAD = (.48, 0.0, .82)      # steering head (top of the fork), body frame
+MOTO_AXLE = .71                  # front axle +x, rear axle -x
+MOTO_R = .31
+
+
+def _turn(mesh, start, fn):
+    """Re-orient the parts added since `start` (index into mesh.V) with a rotation given as fn(x, y, z) -> (x', y', z')."""
+    for k in range(start, len(mesh.V)):
+        v, n = mesh.V[k], mesh.N[k]
+        mesh.V[k] = np.column_stack(fn(v[:, 0], v[:, 1], v[:, 2]))
+        mesh.N[k] = np.column_stack(fn(n[:, 0], n[:, 1], n[:, 2]))
+
+
+def _shift(mesh, start, d):
+    for k in range(start, len(mesh.V)):
+        mesh.V[k] = mesh.V[k] + np.asarray(d, float)
+
+
+def moto():
+    """Original naked street motorcycle. Returns body (frame, engine, tank, seat, tail), fork (authored relative to the steering head: fork legs,
+    handlebar, headlight, front mudguard, mirrors) and a narrow wheel. +x forward, y left, z up, origin on the ground between the wheels."""
+    P = (1, 1, 1, 0)             # carpaint: colour comes from the vehicle at runtime
+    DK, ST, AL, BL = (.06, .06, .065, 0), (.32, .33, .35, 0), (.72, .73, .75, 0), (.03, .03, .03, 0)
+    axle_y = lambda x, y, z: (x, z, -y)      # lathe axis z -> y
+    axle_x = lambda x, y, z: (z, y, -x)      # lathe axis z -> x (forward)
+    b = Mesh()
+    hx, _, hz_ = MOTO_HEAD
+    for sy in (-1, 1):
+        b.tube([(hx - .02, sy * .03, hz_ - .04), (.10, sy * .11, .74), (-.22, sy * .12, .70), (-.30, sy * .11, .46)], .022, 8, "metal", DK)   # main spars
+        b.tube([(hx - .03, sy * .03, hz_ - .12), (.30, sy * .10, .50), (.20, sy * .11, .30), (-.20, sy * .11, .30), (-.30, sy * .11, .46)], .02, 8, "metal", DK)  # cradle
+        b.tube([(-.22, sy * .12, .70), (-.50, sy * .12, .76), (-.78, sy * .07, .80)], .018, 8, "metal", DK)                                    # subframe
+        b.tube([(-.24, sy * .10, .40), (-.50, sy * .10, .36), (-MOTO_AXLE, sy * .10, MOTO_R)], [.03, .028, .024], 8, "metal", ST)               # swingarm
+        b.tube([(-.20, sy * .12, .36), (-.20, sy * .25, .36)], .014, 6, "metal", ST, caps=True)                                               # foot pegs
+        b.tube([(-.52, sy * .13, .68), (-.56, sy * .13, .50), (-MOTO_AXLE + .03, sy * .12, MOTO_R + .04)], .016, 6, "metal", AL)               # rear shocks
+        b.tube([(-.80, sy * .08, .78), (-.82, sy * .19, .78)], .012, 6, "metal", DK)                                                          # rear indicators
+        b.cbox(-.82, sy * .21, .78, .05, .04, .035, "siglight", (1, .55, .05, 0))
+    # engine: crankcase, gearbox, finned cylinder, head, side covers, radiator
+    EN = (.10, .10, .11, 0)     # blacked-out cases
+    b.cbox(.02, 0, .40, .40, .27, .22, "metal", EN)
+    b.cbox(-.18, 0, .42, .16, .22, .20, "metal", EN)
+    for k in range(6):
+        b.cbox(.08, 0, .53 + k * .028, .21, .24, .012, "metal", AL)
+    b.cbox(.08, 0, .705, .19, .20, .04, "metal", ST)
+    for sy in (-1, 1):
+        k0 = len(b.V)
+        b.lathe([(.085, 0), (.085, .025), (.06, .04), (0, .04)], 14, "metal", AL)
+        if sy > 0:
+            _turn(b, k0, lambda x, y, z: (x, z, -y))
+            _turn(b, k0, lambda x, y, z: (x, -y, -z))    # flip to the left side (rotation about x)
+        else:
+            _turn(b, k0, axle_y)
+        _shift(b, k0, (-.04, sy * .135, .40))
+    b.cbox(.33, 0, .52, .035, .26, .22, "metal", BL)
+    # exhaust: header, pipe under the engine, silencer on the right
+    b.tube([(.20, -.06, .58), (.31, -.10, .44), (.20, -.15, .29), (-.25, -.17, .29), (-.45, -.19, .36)], .028, 8, "metal", AL)
+    b.tube([(-.45, -.19, .36), (-.52, -.20, .39), (-.92, -.22, .52), (-.95, -.22, .53)], [.03, .058, .062, .045], 12, "metal", AL, caps=True)
+    # tank, seat, tail
+    b.tube([(.43, 0, .80), (.36, 0, .84), (.22, 0, .875), (.05, 0, .87), (-.10, 0, .83), (-.16, 0, .80)], [.07, .135, .165, .16, .12, .07], 14, "carpaint", P, caps=True)
+    b.cbox(.20, 0, 1.04, .07, .07, .012, "metal", AL)
+    b.box(-.50, -.15, .775, -.14, .15, .845, "rubber", DK)
+    b.box(-.80, -.13, .80, -.50, .13, .885, "rubber", DK)
+    b.tube([(-.42, 0, .75), (-.62, 0, .77), (-.82, 0, .80), (-.88, 0, .81)], [.09, .10, .08, .03], 10, "carpaint", P)
+    b.cbox(-.885, 0, .82, .02, .14, .045, "siglight", (.9, .05, .04, 0))
+    b.tube([(-.80, 0, .76), (-.96, 0, .70), (-1.04, 0, .58)], .02, 6, "metal", DK)
+    b.quad((-1.055, -.11, .52), (-1.055, .11, .52), (-1.03, .11, .66), (-1.03, -.11, .66), "paint", (.95, .95, .93, 0))                    # number plate
+    b.quad((-1.03, -.11, .66), (-1.03, .11, .66), (-1.055, .11, .52), (-1.055, -.11, .52), "paint", (.15, .15, .15, 0))
+    a = np.linspace(math.radians(35), math.radians(150), 9)
+    b.tube([(-MOTO_AXLE + .345 * math.cos(t), 0, MOTO_R + .345 * math.sin(t)) for t in a], .055, 8, "metal", BL)                            # rear hugger
+    b.tube([(.05, .12, .30), (.0, .20, .02)], .012, 6, "metal", DK, caps=True)                                                             # side stand
+
+    f = Mesh()                   # relative to the steering head
+    ax, az = MOTO_AXLE - hx, MOTO_R - hz_
+    for sy in (-1, 1):
+        f.tube([(-.03, sy * .095, .07), (ax * .55, sy * .095, az * .55)], .024, 10, "metal", AL)
+        f.tube([(ax * .55, sy * .095, az * .55), (ax, sy * .095, az)], .034, 10, "metal", ST, caps=True)
+        f.tube([(-.10, sy * .12, .14), (-.13, sy * .22, .30), (-.15, sy * .27, .34)], .009, 6, "metal", DK)                                   # mirrors
+        f.cbox(-.15, sy * .30, .36, .02, .13, .075, "metal", BL)
+        f.quad((-.161, sy * .30 + .055, .33), (-.161, sy * .30 - .055, .33), (-.161, sy * .30 - .055, .39), (-.161, sy * .30 + .055, .39), "glass_clear", (1, 1, 1, 0))
+        f.tube([(-.16, sy * .23, .235), (-.17, sy * .36, .245)], .019, 8, "rubber", BL, caps=True)                                           # grips
+        f.tube([(-.10, sy * .26, .225), (-.02, sy * .30, .21), (-.04, sy * .40, .235)], .007, 5, "metal", AL)                                 # levers
+        f.cbox(.06, sy * .15, .04, .05, .04, .035, "siglight", (1, .55, .05, 0))                                                             # front indicators
+    f.cbox(-.02, 0, .075, .09, .26, .035, "metal", ST)                                                                                       # yokes
+    f.cbox(.02, 0, -.10, .08, .25, .035, "metal", ST)
+    f.tube([(-.17, -.33, .24), (-.12, -.16, .215), (-.06, -.05, .16), (-.06, .05, .16), (-.12, .16, .215), (-.17, .33, .24)], .0125, 8, "metal", DK)   # handlebar
+    f.cbox(-.04, 0, .17, .07, .13, .05, "metal", BL)                                                                                         # instruments
+    k0 = len(f.V)
+    f.lathe([(0, -.03), (.06, -.03), (.092, .03), (.098, .085), (.09, .09)], 16, "metal", BL)                                                # headlight shell
+    f.lathe([(.09, .09), (.06, .105), (0, .11)], 16, "lampglass", (1, .97, .88, 0))
+    _turn(f, k0, axle_x)
+    _shift(f, k0, (.06, 0, -.02))
+    a = np.linspace(math.radians(25), math.radians(140), 9)
+    f.tube([(ax + .345 * math.cos(t), 0, az + .345 * math.sin(t)) for t in a], .058, 8, "carpaint", P)                                       # front mudguard
+    k0 = len(f.V)
+    f.lathe([(.05, 0), (.135, 0), (.135, .006), (.05, .006)], 18, "metal", AL)                                                              # brake disc
+    _turn(f, k0, axle_y)
+    _shift(f, k0, (ax, .075, az))
+    f.cbox(ax - .10, .085, az + .09, .07, .03, .05, "metal", (.75, .1, .08, 0))                                                              # caliper
+    return b, f, wheel(MOTO_R, .115)
+
+
 def build():
     out, meta = {}, {}
     for k in SPECS:
@@ -185,6 +285,8 @@ def build():
         meta[k] = info
     out["CAR_wheel"] = wheel()
     out["BOAT_motor"] = boat()
+    out["MOTO_body"], out["MOTO_fork"], out["MOTO_wheel"] = moto()
+    meta["moto"] = {"head": list(MOTO_HEAD), "axle": MOTO_AXLE, "wheel_r": MOTO_R, "seat": [-.30, 0, .845], "pegs": [-.20, .25, .36], "grips": [MOTO_HEAD[0] - .165, .30, MOTO_HEAD[2] + .24]}
     return out, meta
 
 

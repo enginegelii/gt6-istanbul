@@ -3,6 +3,8 @@
 #include "Camera/CameraModeComponent.h"
 
 #include "Camera/CameraComponent.h"
+#include "Characters/IstanbulBodyComponent.h"
+#include "Player/IstanbulCharacter.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -63,6 +65,13 @@ void UCameraModeComponent::ApplyMode()
 		{
 			Mesh->SetOwnerNoSee(bFirstPerson);
 			Mesh->bCastHiddenShadow = bFirstPerson;
+		}
+		if (const AIstanbulCharacter* IstanbulCharacter = Cast<AIstanbulCharacter>(Character))
+		{
+			if (IstanbulCharacter->GetBody())
+			{
+				IstanbulCharacter->GetBody()->SetOwnerNoSee(bFirstPerson);
+			}
 		}
 	}
 }

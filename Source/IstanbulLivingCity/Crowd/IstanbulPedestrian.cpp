@@ -2,6 +2,8 @@
 
 #include "Crowd/IstanbulPedestrian.h"
 
+#include "Characters/IstanbulBodyComponent.h"
+
 #include "Animation/AnimInstance.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -51,6 +53,7 @@ AIstanbulPedestrian::AIstanbulPedestrian()
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -90.f), FRotator(0.f, -90.f, 0.f));
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
 	GetMesh()->bEnableUpdateRateOptimizations = true;
+	BodyVisual = CreateDefaultSubobject<UIstanbulBodyComponent>(TEXT("BodyVisual"));
 
 	UCharacterMovementComponent* Move = GetCharacterMovement();
 	Move->bRunPhysicsWithNoController = true;
@@ -79,6 +82,8 @@ void AIstanbulPedestrian::BeginPlay()
 			GetMesh()->SetAnimInstanceClass(Anim);
 		}
 	}
+	// Every pedestrian gets its own clothing colours and build from a stable seed.
+	BodyVisual->Setup(GetMesh(), 1 + int32(GetTypeHash(GetActorLocation().ToCompactString()) & 0x7fffff), false);
 	GetCharacterMovement()->MaxWalkSpeed = WalkSpeed;
 	GetCapsuleComponent()->OnComponentHit.AddDynamic(this, &AIstanbulPedestrian::OnCapsuleHit);
 	LastLocation = GetActorLocation();

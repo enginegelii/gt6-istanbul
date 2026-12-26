@@ -23,7 +23,7 @@ enum class EPedestrianRole : uint8
 /**
  * A city pedestrian. Walks along the sidewalk lines exported with the map, steps around others, stops to talk when the player
  * interacts (natural Turkish lines), complains when bumped and is knocked over by cars. Vendors stand at their cart and sell.
- * The body is still the engine mannequin: tracked as a visual gap in KNOWN_ISSUES.md.
+ * The visible body comes from UIstanbulBodyComponent: a realistic body when that content is installed, the mannequin otherwise.
  */
 UCLASS()
 class ISTANBULLIVINGCITY_API AIstanbulPedestrian : public ACharacter, public IIstanbulInteractable
@@ -34,6 +34,8 @@ public:
 	AIstanbulPedestrian();
 
 	virtual void BeginPlay() override;
+
+	class UIstanbulBodyComponent* GetBody() const { return BodyVisual; }
 
 	virtual FText GetInteractionPrompt_Implementation(AActor* Interactor) const override;
 	virtual bool CanInteract_Implementation(AActor* Interactor) const override;
@@ -52,6 +54,9 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Istanbul|Pedestrian")
 	float WalkSpeed = 135.f;
+
+	UPROPERTY(VisibleAnywhere, Category = "Body")
+	TObjectPtr<class UIstanbulBodyComponent> BodyVisual;
 
 	// Path state, driven by UPedestrianWorldSubsystem.
 	int32 Line = INDEX_NONE;

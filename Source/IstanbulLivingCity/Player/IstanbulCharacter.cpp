@@ -4,6 +4,7 @@
 
 #include "Camera/CameraComponent.h"
 #include "Camera/CameraModeComponent.h"
+#include "Characters/IstanbulBodyComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "EnhancedInputComponent.h"
@@ -89,6 +90,7 @@ AIstanbulCharacter::AIstanbulCharacter(const FObjectInitializer& ObjectInitializ
 
 	CameraMode = CreateDefaultSubobject<UCameraModeComponent>(TEXT("CameraMode"));
 	Interaction = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction"));
+	BodyVisual = CreateDefaultSubobject<UIstanbulBodyComponent>(TEXT("BodyVisual"));
 
 	GetMesh()->SetRelativeLocationAndRotation(FVector(0.f, 0.f, -90.f), FRotator(0.f, -90.f, 0.f));
 
@@ -130,6 +132,60 @@ void AIstanbulCharacter::PostInitializeComponents()
 
 	CameraMode->Initialize(CameraBoom, ThirdPersonCamera, FirstPersonCamera);
 	ApplyMovementSpeed();
+}
+
+void AIstanbulCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	BodyVisual->Setup(GetMesh(), 0, true);
+	CameraMode->RefreshBodyVisibility();
+}
+
+void AIstanbulCharacter::SitDownAt(const FVector& PelvisLocation, const FRotator& Facing, float PelvisHeightAboveGround)
+{
+	if (bSitting || CurrentVehicle.IsValid() || IsSwimming())
+	{
+		return;
+	}
+	SetSprinting(false);
+	if (bIsCrouched)
+	{
+		UnCrouch();
+	}
+	StandLocation = GetActorLocation();
+	GetCharacterMovement()->StopMovementImmediately();
+	GetCharacterMovement()->DisableMovement();
+	SetActorEnableCollision(false);
+	SetActorLocationAndRotation(PelvisLocation, FRotator(0.f, Facing.Yaw, 0.f), false, nullptr, ETeleportType::TeleportPhysics);
+	bSitting = true;
+	SitTime = FPlatformTime::Seconds();
+	BodyVisual->BeginSeatedPose();
+	FIstanbulSeatedPose Pose;
+	const float Ankle = -PelvisHeightAboveGround + 9.f;
+	Pose.FootL = FVector(44.f, -13.f, Ankle);
+	Pose.FootR = FVector(47.f, 14.f, Ankle);
+	Pose.HandL = FVector(30.f, -15.f, 3.f);   // resting on the thighs
+	Pose.HandR = FVector(28.f, 16.f, 3.f);
+	Pose.TorsoLeanDeg = -9.f;                 // leaning on the backrest
+	Pose.HeadPitchDeg = 2.f;
+	Pose.FingerCurl = 0.3f;
+	Pose.KneeSpread = 0.18f;
+	BodyVisual->UpdateSeatedPose(Pose);
+	UE_LOG(LogIstanbul, Log, TEXT("%s sat down"), *GetName());
+}
+
+void AIstanbulCharacter::StandUp()
+{
+	if (!bSitting)
+	{
+		return;
+	}
+	bSitting = false;
+	BodyVisual->EndSeatedPose();
+	SetActorLocation(StandLocation, false, nullptr, ETeleportType::TeleportPhysics);
+	SetActorEnableCollision(true);
+	GetCharacterMovement()->SetMovementMode(MOVE_Walking);
+	UE_LOG(LogIstanbul, Log, TEXT("%s stood up"), *GetName());
 }
 
 UInputMappingContext* AIstanbulCharacter::GetOnFootMappingContext() const
@@ -215,6 +271,14 @@ void AIstanbulCharacter::Move(const FInputActionValue& Value)
 	const FVector2D Axis = Value.Get<FVector2D>();
 	if (!Controller)
 	{
+		return;
+	}
+	if (bSitting)
+	{
+		if (Axis.SizeSquared() > 0.25f && FPlatformTime::Seconds() - SitTime > 0.6)
+		{
+			StandUp();
+		}
 		return;
 	}
 
@@ -360,6 +424,11 @@ void AIstanbulCharacter::LookBehindCompleted(const FInputActionValue&) { SetLook
 
 void AIstanbulCharacter::InteractPressed(const FInputActionValue&)
 {
+	if (bSitting)
+	{
+		StandUp();
+		return;
+	}
 	Interaction->TryInteract();
 }
 

@@ -1,6 +1,6 @@
 """Builds /Game/Maps/L_Istanbul from Tools/City output (run Tools/City/city.py and textures.py first).
 
-Stages (env ILC_STAGE, comma separated, default all): textures, materials, meshes, map.
+Stages (env ILC_STAGE, comma separated, default all): textures, materials, meshes, map. Extra stage: cloth (only the clothing retint material).
 Everything it creates lives under /Game/City (git-ignored: derived from OpenStreetMap / Poly Haven data).
 """
 import glob
@@ -295,6 +295,21 @@ def instance(name, parent, scalars=None, textures=None, vectors=None):
     return mi
 
 
+def m_cloth():
+    """Two-colour retint for clothing textures: saturated areas take TintA, neutral areas TintB. Used at run time on pedestrians' clothes."""
+    g = Graph("M_ClothTint", used_with_skeletal_mesh=True, used_with_nanite=False, used_with_instanced_static_meshes=False)
+    d = g.sample("BaseColor", tex("plaster_d"), ST.SAMPLERTYPE_COLOR)
+    n = g.sample("Normal", tex("plaster_n"), ST.SAMPLERTYPE_NORMAL)
+    ta = g.e(unreal.MaterialExpressionVectorParameter, parameter_name="TintA", default_value=unreal.LinearColor(0.3, 0.3, 0.3, 1))
+    tb = g.e(unreal.MaterialExpressionVectorParameter, parameter_name="TintB", default_value=unreal.LinearColor(0.7, 0.7, 0.7, 1))
+    g.out(g.custom("float mx = max(D.r, max(D.g, D.b));\nfloat mn = min(D.r, min(D.g, D.b));\nfloat sat = saturate((mx - mn) / max(mx, 0.02) * 1.6);\n"
+                   "float lum = dot(D, float3(0.3, 0.59, 0.11));\nfloat v = saturate(lum * Gain + Lift);\nreturn lerp(D, lerp(TB.rgb, TA.rgb, sat) * v, Amount);", 3,
+                   D=(d, "RGB"), TA=ta, TB=tb, Gain=g.scalar("Gain", 1.5), Lift=g.scalar("Lift", 0.05), Amount=g.scalar("Amount", 1.0)), MP.MP_BASE_COLOR)
+    g.out(n, MP.MP_NORMAL, "RGB")
+    g.out(g.scalar("Roughness", 0.86), MP.MP_ROUGHNESS)
+    return g.done()
+
+
 SURF = {"shutter": {"MetalScale": 1.0}, "corrugated": {"MetalScale": 1.0}, "asphalt": {"Brightness": 0.85, "Dirt": 0.6}, "grass": {"Dirt": 0.0, "Brightness": 0.9},
         "lead": {"RoughScale": 0.75, "Brightness": 1.0}, "marble": {"RoughScale": 0.8}, "roadpaint": {}}
 
@@ -480,7 +495,7 @@ def build_map():
     boat.set_folder_path("Vehicles")
     car_cls = unreal.load_class(None, "/Script/IstanbulLivingCity.IstanbulCar")
     types = {"hatch": unreal.IstanbulCarType.HATCHBACK, "sedan": unreal.IstanbulCarType.SEDAN, "taxi": unreal.IstanbulCarType.TAXI, "suv": unreal.IstanbulCarType.SUV,
-             "van": unreal.IstanbulCarType.VAN, "bus": unreal.IstanbulCarType.BUS}
+             "van": unreal.IstanbulCarType.VAN, "bus": unreal.IstanbulCarType.BUS, "moto": unreal.IstanbulCarType.MOTORCYCLE}
     for i, cr in enumerate(city.get("cars", [])):
         car = U.eas.spawn_actor_from_class(car_cls, unreal.Vector(*cr["at"]), unreal.Rotator(roll=0.0, pitch=0.0, yaw=cr["yaw"]))
         car.set_editor_property("car_type", types[cr["type"]])
@@ -587,6 +602,9 @@ try:
         import_textures()
     if "materials" in STAGES:
         build_materials()
+    if "materials" in STAGES or "cloth" in STAGES:
+        m_cloth()
+        log("cloth material built")
     if "meshes" in STAGES:
         import_meshes()
     if "map" in STAGES:

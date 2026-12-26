@@ -2,6 +2,8 @@
 
 #include "Marine/IstanbulBoat.h"
 
+#include "Characters/IstanbulBodyComponent.h"
+
 #include "Camera/CameraComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -441,7 +443,7 @@ bool AIstanbulBoat::RequestExit(bool bDockOnly)
 	bLookBehind = false;
 	Driver.Reset();
 
-	Character->GetMesh()->SetHiddenInGame(false);
+	Character->GetBody()->SetBodyHidden(false);
 	Character->ExitVehicleAt(ExitLocation, GetActorRotation());
 	if (OwningController)
 	{
@@ -579,7 +581,7 @@ void AIstanbulBoat::ApplyCameraMode()
 	// The helm camera sits at the driver's eyes: hide the driver's body in that view only.
 	if (AIstanbulCharacter* Character = Driver.Get())
 	{
-		Character->GetMesh()->SetHiddenInGame(CameraMode == EBoatCameraMode::Helm);
+		Character->GetBody()->SetBodyHidden(CameraMode == EBoatCameraMode::Helm);
 	}
 
 	switch (CameraMode)

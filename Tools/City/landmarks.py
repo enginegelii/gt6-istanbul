@@ -985,6 +985,7 @@ def gameplay_points(g, w):
     for typ, paint, along, inland in (("sedan", (0.55, 0.06, 0.05), 14, 9.5), ("taxi", (0.95, 0.66, 0.02), 22, 9.5), ("suv", (0.03, 0.03, 0.035), 30, 9.5), ("hatch", (0.05, 0.12, 0.30), -10, 9.5)):
         c = np.array(sp) + t * along + n * inland
         out["cars"].append({"type": typ, "paint": paint, "at": cm(c[0], c[1], float(g.H(*c)) + CURBZ + 0.75), "yaw": yaw_t})
+    # The player's motorcycle is placed by the game mode at run time (AIstanbulGameMode::EnsurePlayerMotorcycle): it needs a clear run-up.
     out["landing"] = {n: cm(*np.array(g.lm[n].centroid.coords[0]), 0) for n in g.lm}
     return out
 

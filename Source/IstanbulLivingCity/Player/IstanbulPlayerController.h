@@ -18,6 +18,8 @@ class ISTANBULLIVINGCITY_API AIstanbulPlayerController : public APlayerControlle
 public:
 	AIstanbulPlayerController();
 
+	virtual void PlayerTick(float DeltaTime) override;
+
 protected:
 	virtual void BeginPlay() override;
 };

@@ -17,6 +17,7 @@ class UInputAction;
 class UInputMappingContext;
 class AIstanbulCharacter;
 class UMaterialInstanceDynamic;
+class UAudioComponent;
 struct FInputActionValue;
 
 UENUM(BlueprintType)
@@ -27,7 +28,8 @@ enum class EIstanbulCarType : uint8
 	Taxi,
 	SUV,
 	Van,
-	Bus
+	Bus,
+	Motorcycle
 };
 
 UENUM(BlueprintType)
@@ -69,6 +71,12 @@ struct FIstanbulCarSpec
 	float SuspensionHz = 1.6f;
 	float MaxSteerDeg = 36.f;
 	ECarDrive Drive = ECarDrive::Front;
+	/** Two-wheeler: the rider stays visible, the body leans into corners and a balance controller keeps it upright. */
+	bool bTwoWheeler = false;
+	/** Motorcycle only, relative to the ground point under the centre: steering head, hand grips (left), foot pegs (left). */
+	FVector SteerHead = FVector::ZeroVector;
+	FVector HandGrip = FVector::ZeroVector;
+	FVector Peg = FVector::ZeroVector;
 };
 
 /**
@@ -133,6 +141,16 @@ public:
 	UFUNCTION(BlueprintPure, Category = "Istanbul|Car")
 	AIstanbulCharacter* GetDriver() const { return Driver.Get(); }
 
+	UFUNCTION(BlueprintPure, Category = "Istanbul|Car")
+	bool IsMotorcycle() const { return Spec.bTwoWheeler; }
+
+	/** Visual lean into the corner, degrees, positive to the right (motorcycle only). */
+	UFUNCTION(BlueprintPure, Category = "Istanbul|Car")
+	float GetLeanDeg() const { return LeanDeg; }
+
+	UFUNCTION(BlueprintCallable, Category = "Istanbul|Car")
+	void Honk();
+
 	UFUNCTION(BlueprintCallable, Category = "Istanbul|Car")
 	void ResetTransform(const FVector& Location, const FRotator& Rotation);
 
@@ -179,6 +197,14 @@ protected:
 	void ApplySpec();
 	void ApplyCameraMode();
 	void SimulateWheels(float DeltaSeconds);
+	void UpdateEngineAudio();
+	void UpdateTwoWheelerVisuals(float SteerDeg, float DeltaSeconds);
+	void UpdateRiderPose(float SteerDeg);
+	/** Rotation about the ground line under the car by the current lean: used for everything visual on a two-wheeler. */
+	void PlaceLeaned(USceneComponent* Comp, const FVector& LocalFromGround, const FQuat& LocalRotation) const;
+
+	UFUNCTION()
+	void OnBodyHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit);
 	bool FindExit(FVector& OutLocation) const;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Car")
@@ -189,6 +215,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "Car")
 	TObjectPtr<UStaticMeshComponent> Wheels[4];
+
+	UPROPERTY(VisibleAnywhere, Category = "Car")
+	TObjectPtr<UStaticMeshComponent> Fork;
+
+	UPROPERTY(VisibleAnywhere, Category = "Car")
+	TObjectPtr<UAudioComponent> EngineAudio;
 
 	UPROPERTY(VisibleAnywhere, Category = "Car")
 	TObjectPtr<USceneComponent> DriverSeat;
@@ -211,6 +243,9 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> PaintMID;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> ForkPaintMID;
+
 private:
 	FIstanbulCarSpec Spec;
 	TWeakObjectPtr<AIstanbulCharacter> Driver;
@@ -231,4 +266,10 @@ private:
 	FRotator LookOffset = FRotator::ZeroRotator;
 	double LastLookTime = 0.0;
 	ECarCameraMode CameraMode = ECarCameraMode::CloseChase;
+	float LeanDeg = 0.f;
+	float LastYawDeg = 0.f;
+	float YawRateDeg = 0.f;
+	float VisualSteerDeg = 0.f;
+	double LastImpactSound = 0.0;
+	double LastHorn = 0.0;
 };

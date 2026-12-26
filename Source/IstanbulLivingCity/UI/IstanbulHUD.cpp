@@ -2,6 +2,7 @@
 
 #include "UI/IstanbulHUD.h"
 
+#include "Audio/IstanbulAudioSubsystem.h"
 #include "Camera/CameraModeComponent.h"
 #include "Engine/Canvas.h"
 #include "Engine/Engine.h"
@@ -58,16 +59,30 @@ void AIstanbulHUD::DrawHUD()
 		DrawText(Money, FLinearColor(0.75f, 1.f, 0.75f, 0.9f), Canvas->ClipX - W - 28.f, 20.f, Font, 1.1f);
 	}
 
+	if (const UIstanbulAudioSubsystem* Audio = GetWorld()->GetSubsystem<UIstanbulAudioSubsystem>())
+	{
+		const FText Music = Audio->GetHudText();
+		if (!Music.IsEmpty())
+		{
+			float W = 0.f, H = 0.f;
+			GetTextSize(Music.ToString(), W, H, Font, 0.95f);
+			DrawRect(FLinearColor(0.f, 0.f, 0.f, 0.4f), Canvas->ClipX - W - 40.f, 54.f, W + 24.f, H + 12.f);
+			DrawText(Music.ToString(), FLinearColor(0.75f, 0.9f, 1.f, 0.95f), Canvas->ClipX - W - 28.f, 60.f, Font, 0.95f);
+		}
+	}
+
 	if (const AIstanbulCar* Car = Cast<AIstanbulCar>(GetOwningPawn()))
 	{
 		if (bShowControlsHint)
 		{
-			const FText Hint = LOCTEXT("CarHint", "W: Gaz   S: Fren / Geri   A/D: Direksiyon   Boşluk: El freni   R: Motor   F: İn   V: Kamera   L: Farlar   H: Korna   C: Arkana bak");
+			const FText Hint = Car->IsMotorcycle()
+				? LOCTEXT("MotoHint", "W: Gaz   S: Fren / Geri   A/D: Gidon   Boşluk: Arka fren   R: Motor   F: İn   V: Kamera   L: Far   H: Korna   C: Arkana bak   N: Müzik")
+				: LOCTEXT("CarHint", "W: Gaz   S: Fren / Geri   A/D: Direksiyon   Boşluk: El freni   R: Motor   F: İn   V: Kamera   L: Farlar   H: Korna   C: Arkana bak   N: Müzik");
 			DrawText(Hint.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.75f), 24.f, 20.f, Font, 0.9f);
 		}
 		const int32 Gear = Car->GetGear();
 		const FString GearText = Gear < 0 ? TEXT("R") : Gear == 0 ? TEXT("N") : FString::FromInt(Gear);
-		const FString Status = FString::Printf(TEXT("%d km/s   Vites %s   %d d/dk   %s"), FMath::RoundToInt(Car->GetSpeedKmh()), *GearText, FMath::RoundToInt(Car->GetRPM() / 10.f) * 10,
+		const FString Status = FString::Printf(TEXT("%d km/sa   Vites %s   %d d/dk   %s"), FMath::RoundToInt(Car->GetSpeedKmh()), *GearText, FMath::RoundToInt(Car->GetRPM() / 10.f) * 10,
 			*(Car->IsEngineRunning() ? LOCTEXT("EngineOn", "Motor: Açık") : LOCTEXT("EngineOff", "Motor: Kapalı")).ToString());
 		float W = 0.f, H = 0.f;
 		GetTextSize(Status, W, H, Font, 1.3f);
@@ -98,7 +113,7 @@ void AIstanbulHUD::DrawHUD()
 	if (bShowControlsHint)
 	{
 		const FText Hint = LOCTEXT("ControlsHint",
-			"WASD: Yürü   Shift: Koş   Boşluk: Zıpla   Ctrl: Çömel   E: Etkileşim / Bin   V: Kamera   C: Arkana bak");
+			"WASD: Yürü   Shift: Koş   Boşluk: Zıpla   Ctrl: Çömel   E: Etkileşim / Bin / Otur   V: Kamera   C: Arkana bak   N: Müzik");
 		DrawText(Hint.ToString(), FLinearColor(1.f, 1.f, 1.f, 0.75f), 24.f, 20.f, Font, 0.9f);
 
 		if (Character && Character->IsSwimming())
@@ -117,7 +132,7 @@ void AIstanbulHUD::DrawHUD()
 
 	if (Character && Character->GetInteraction())
 	{
-		const FText Prompt = Character->GetInteraction()->GetFocusPrompt();
+		const FText Prompt = Character->IsSitting() ? LOCTEXT("StandUp", "Kalk") : Character->GetInteraction()->GetFocusPrompt();
 		if (!Prompt.IsEmpty())
 		{
 			const FString Line = FString::Printf(TEXT("[E]  %s"), *Prompt.ToString());

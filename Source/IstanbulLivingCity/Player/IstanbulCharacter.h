@@ -12,6 +12,7 @@ class UInputAction;
 class UInputMappingContext;
 class UCameraModeComponent;
 class UInteractionComponent;
+class UIstanbulBodyComponent;
 struct FInputActionValue;
 
 /**
@@ -29,6 +30,7 @@ public:
 	AIstanbulCharacter(const FObjectInitializer& ObjectInitializer);
 
 	virtual void PostInitializeComponents() override;
+	virtual void BeginPlay() override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 	virtual void NotifyControllerChanged() override;
 	virtual FRotator GetViewRotation() const override;
@@ -69,6 +71,17 @@ public:
 	UCameraComponent* GetFirstPersonCamera() const { return FirstPersonCamera; }
 	UCameraModeComponent* GetCameraMode() const { return CameraMode; }
 	UInteractionComponent* GetInteraction() const { return Interaction; }
+	UIstanbulBodyComponent* GetBody() const { return BodyVisual; }
+
+	/** Sits down on a seat (bench): pelvis position and facing in world space. Any movement input or E stands up again. */
+	UFUNCTION(BlueprintCallable, Category = "Istanbul|Interaction")
+	void SitDownAt(const FVector& PelvisLocation, const FRotator& Facing, float PelvisHeightAboveGround);
+
+	UFUNCTION(BlueprintCallable, Category = "Istanbul|Interaction")
+	void StandUp();
+
+	UFUNCTION(BlueprintPure, Category = "Istanbul|Interaction")
+	bool IsSitting() const { return bSitting; }
 
 	/** Mapping context used while on foot. */
 	UFUNCTION(BlueprintPure, Category = "Istanbul|Input")
@@ -120,6 +133,13 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Interaction")
 	TObjectPtr<UInteractionComponent> Interaction;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Body")
+	TObjectPtr<UIstanbulBodyComponent> BodyVisual;
+
+	bool bSitting = false;
+	FVector StandLocation = FVector::ZeroVector;
+	double SitTime = 0.0;
 
 	// Content references (soft, so missing optional content never breaks loading).
 	UPROPERTY(EditAnywhere, Category = "Istanbul|Content")

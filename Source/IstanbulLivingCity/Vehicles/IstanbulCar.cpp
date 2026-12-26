@@ -2,7 +2,10 @@
 
 #include "Vehicles/IstanbulCar.h"
 
+#include "Audio/IstanbulAudioSubsystem.h"
 #include "Camera/CameraComponent.h"
+#include "Characters/IstanbulBodyComponent.h"
+#include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -21,7 +24,9 @@
 #include "InputMappingContext.h"
 #include "IstanbulLivingCity.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Kismet/GameplayStatics.h"
 #include "Player/IstanbulCharacter.h"
+#include "Sound/SoundBase.h"
 #include "Traffic/TrafficWorldSubsystem.h"
 
 #define LOCTEXT_NAMESPACE "IstanbulCar"
@@ -74,6 +79,17 @@ FIstanbulCarSpec AIstanbulCar::MakeSpec(EIstanbulCarType Type)
 		S.Seat = FVector(495.f, -70.f, 110.f); S.MassKg = 11500.f; S.PowerKW = 210.f; S.PeakForceN = 26000.f; S.TopSpeedKmh = 95.f; S.Grip = 0.82f; S.SuspensionHz = 1.15f;
 		S.Drive = ECarDrive::Rear; S.MaxSteerDeg = 44.f;
 		break;
+	case EIstanbulCarType::Motorcycle:
+		// Dimensions follow Tools/City/vehicles.py (moto). Wheelbase 1.42 m, seat 0.845 m. Mass includes the rider.
+		S.MeshName = TEXT("MOTO_body");
+		S.bTwoWheeler = true;
+		S.FrontAxleX = 71.f; S.RearAxleX = -71.f; S.HalfTrack = 9.f; S.WheelRadius = 31.f;
+		S.BodyExtent = FVector(98.f, 20.f, 33.f); S.BodyCenterZ = 72.f;
+		S.SteerHead = FVector(48.f, 0.f, 82.f); S.HandGrip = FVector(31.5f, -30.f, 106.f); S.Peg = FVector(-20.f, -25.f, 36.f);
+		S.Seat = FVector(-27.f, 0.f, 93.f); // rider's pelvis
+		S.MassKg = 265.f; S.PowerKW = 52.f; S.PeakForceN = 2500.f; S.TopSpeedKmh = 185.f; S.Grip = 1.12f; S.SuspensionHz = 2.0f;
+		S.Drive = ECarDrive::Rear; S.MaxSteerDeg = 30.f;
+		break;
 	default:
 		Dim(TEXT("CAR_hatch"), 4.02f, 1.76f, 1.47f, 2.55f, 0.31f);
 		S.Seat = FVector(-9.f, -36.f, 62.f); S.MassKg = 1140.f; S.PowerKW = 66.f; S.PeakForceN = 4800.f; S.TopSpeedKmh = 172.f; S.Grip = 1.0f; S.SuspensionHz = 1.65f;
@@ -111,6 +127,19 @@ AIstanbulCar::AIstanbulCar()
 		Wheels[i]->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		Wheels[i]->SetCanEverAffectNavigation(false);
 	}
+
+	Fork = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Fork"));
+	Fork->SetupAttachment(Body);
+	Fork->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Fork->SetCanEverAffectNavigation(false);
+
+	EngineAudio = CreateDefaultSubobject<UAudioComponent>(TEXT("EngineAudio"));
+	EngineAudio->SetupAttachment(Body);
+	EngineAudio->bAutoActivate = false;
+	EngineAudio->bAllowSpatialization = true;
+	EngineAudio->bOverrideAttenuation = true;
+	EngineAudio->AttenuationOverrides.FalloffDistance = 3800.f;
+	EngineAudio->AttenuationOverrides.AttenuationShapeExtents = FVector(280.f, 0.f, 0.f);
 
 	DriverSeat = CreateDefaultSubobject<USceneComponent>(TEXT("DriverSeat"));
 	DriverSeat->SetupAttachment(Body);
@@ -177,6 +206,9 @@ void AIstanbulCar::BeginPlay()
 	Super::BeginPlay();
 	ApplySpec();
 	ApplyCameraMode();
+	EngineAudio->SetSound(UIstanbulAudioSubsystem::LoadSound(Spec.bTwoWheeler ? TEXT("SFX_EngineMoto") : TEXT("SFX_EngineCar")));
+	Body->OnComponentHit.AddDynamic(this, &AIstanbulCar::OnBodyHit);
+	LastYawDeg = GetActorRotation().Yaw;
 }
 
 void AIstanbulCar::SetCarType(EIstanbulCarType NewType)
@@ -188,6 +220,10 @@ void AIstanbulCar::SetCarType(EIstanbulCarType NewType)
 void AIstanbulCar::SetPaint(FLinearColor Color)
 {
 	Paint = Color;
+	if (ForkPaintMID)
+	{
+		ForkPaintMID->SetVectorParameterValue(TEXT("Color"), Paint);
+	}
 	if (PaintMID)
 	{
 		PaintMID->SetVectorParameterValue(TEXT("Color"), Paint);
@@ -202,6 +238,7 @@ void AIstanbulCar::ApplySpec()
 	// The box origin sits at the body centre; everything else is authored relative to the ground point under the car centre.
 	const FVector Ground(0.f, 0.f, -Spec.BodyCenterZ);
 	Body->BodyInstance.COMNudge = FVector(4.f, 0.f, -Spec.BodyExtent.Z * 0.55f);
+	Body->SetAngularDamping(Spec.bTwoWheeler ? 0.6f : 0.35f);
 	if (Body->IsSimulatingPhysics() && HasActorBegunPlay())
 	{
 		Body->BodyInstance.UpdateMassProperties();
@@ -226,8 +263,8 @@ void AIstanbulCar::ApplySpec()
 			}
 		}
 	}
-	UStaticMesh* WheelMesh = LoadMesh(TEXT("CAR_wheel"));
-	const float WheelScale = Spec.WheelRadius / 32.f;
+	UStaticMesh* WheelMesh = LoadMesh(Spec.bTwoWheeler ? TEXT("MOTO_wheel") : TEXT("CAR_wheel"));
+	const float WheelScale = Spec.bTwoWheeler ? 1.f : Spec.WheelRadius / 32.f;
 	for (int32 i = 0; i < 4; ++i)
 	{
 		if (WheelMesh)
@@ -235,7 +272,34 @@ void AIstanbulCar::ApplySpec()
 			Wheels[i]->SetStaticMesh(WheelMesh);
 		}
 		Wheels[i]->SetRelativeScale3D(FVector(WheelScale, CarType == EIstanbulCarType::Bus ? WheelScale * 1.25f : WheelScale, WheelScale));
+		Wheels[i]->SetVisibility(!Spec.bTwoWheeler || i % 2 == 0); // a two-wheeler shows one wheel per axle, on the centre line
 		SuspensionLength[i] = CarConst::RestLength;
+	}
+	Fork->SetStaticMesh(Spec.bTwoWheeler ? LoadMesh(TEXT("MOTO_fork")) : nullptr);
+	Fork->SetVisibility(Spec.bTwoWheeler);
+	if (Spec.bTwoWheeler)
+	{
+		const int32 Slot = Fork->GetMaterialIndex(TEXT("carpaint"));
+		if (Slot != INDEX_NONE)
+		{
+			ForkPaintMID = Fork->CreateDynamicMaterialInstance(Slot);
+			if (ForkPaintMID)
+			{
+				ForkPaintMID->SetVectorParameterValue(TEXT("Color"), Paint);
+			}
+		}
+		DriverSeat->SetRelativeLocation(Ground + Spec.Seat);
+		for (int32 i = 0; i < 2; ++i)
+		{
+			Headlights[i]->SetRelativeLocation(Ground + Spec.SteerHead + FVector(22.f, (i == 0 ? -3.f : 3.f), -2.f));
+			Headlights[i]->SetRelativeRotation(FRotator(-6.f, 0.f, 0.f));
+		}
+		if (!Driver.IsValid())
+		{
+			LeanDeg = -9.f;
+		}
+		UpdateTwoWheelerVisuals(0.f, 0.f);
+		return;
 	}
 	DriverSeat->SetRelativeLocation(Ground + Spec.Seat + FVector(0.f, 0.f, 30.f));
 	for (int32 i = 0; i < 2; ++i)
@@ -243,6 +307,88 @@ void AIstanbulCar::ApplySpec()
 		Headlights[i]->SetRelativeLocation(Ground + FVector(Spec.BodyExtent.X + 6.f, (i == 0 ? -1.f : 1.f) * Spec.BodyExtent.Y * 0.65f, Spec.WheelRadius + 40.f));
 		Headlights[i]->SetRelativeRotation(FRotator(-4.f, 0.f, 0.f));
 	}
+}
+
+void AIstanbulCar::PlaceLeaned(USceneComponent* Comp, const FVector& LocalFromGround, const FQuat& LocalRotation) const
+{
+	const float A = FMath::DegreesToRadians(LeanDeg);
+	const FQuat LeanQ = FQuat::FindBetweenNormals(FVector::UpVector, FVector(0.f, FMath::Sin(A), FMath::Cos(A)));
+	const FVector Ground(0.f, 0.f, -Spec.BodyCenterZ);
+	Comp->SetRelativeLocationAndRotation(Ground + LeanQ.RotateVector(LocalFromGround), LeanQ * LocalRotation);
+}
+
+void AIstanbulCar::UpdateTwoWheelerVisuals(float SteerDeg, float DeltaSeconds)
+{
+	// Lean angle from the lateral acceleration the bike is actually pulling: tan(lean) = v * yaw rate / g.
+	const float Yaw = GetActorRotation().Yaw;
+	if (DeltaSeconds > KINDA_SMALL_NUMBER)
+	{
+		const float Rate = FRotator::NormalizeAxis(Yaw - LastYawDeg) / DeltaSeconds;
+		YawRateDeg = FMath::FInterpTo(YawRateDeg, Rate, DeltaSeconds, 8.f);
+		const float Target = FMath::Clamp(FMath::RadiansToDegrees(FMath::Atan2(GetForwardSpeed() * FMath::DegreesToRadians(YawRateDeg), 980.f)), -44.f, 44.f);
+		// Parked without a rider, the bike rests on its side stand.
+		LeanDeg = FMath::FInterpTo(LeanDeg, !Driver.IsValid() ? -9.f : WheelsOnGround > 0 ? Target : 0.f, DeltaSeconds, 5.f);
+		VisualSteerDeg = FMath::FInterpTo(VisualSteerDeg, SteerDeg, DeltaSeconds, 10.f);
+	}
+	LastYawDeg = Yaw;
+
+	// The fork turns about the raked steering axis (front axle -> steering head).
+	const FVector Axle(Spec.FrontAxleX, 0.f, Spec.WheelRadius);
+	const FVector Axis = (Spec.SteerHead - Axle).GetSafeNormal();
+	FQuat SteerQ(Axis, FMath::DegreesToRadians(VisualSteerDeg));
+	if (SteerQ.RotateVector(FVector::ForwardVector).Y * VisualSteerDeg < 0.f)
+	{
+		SteerQ = FQuat(Axis, -FMath::DegreesToRadians(VisualSteerDeg));
+	}
+	PlaceLeaned(BodyMesh, FVector::ZeroVector, FQuat::Identity);
+	PlaceLeaned(Fork, Spec.SteerHead, SteerQ);
+	PlaceLeaned(DriverSeat, Spec.Seat, FQuat::Identity);
+	const float FrontTravel = CarConst::RestLength - 0.5f * (SuspensionLength[0] + SuspensionLength[1]);
+	const float RearTravel = CarConst::RestLength - 0.5f * (SuspensionLength[2] + SuspensionLength[3]);
+	const FVector FrontCentre = Spec.SteerHead + SteerQ.RotateVector(Axle - Spec.SteerHead) + FVector(0.f, 0.f, FMath::Clamp(FrontTravel, -6.f, 6.f) * 0.5f);
+	PlaceLeaned(Wheels[0], FrontCentre, SteerQ * FRotator(-FMath::RadiansToDegrees(WheelSpin[0]), 0.f, 0.f).Quaternion());
+	PlaceLeaned(Wheels[2], FVector(Spec.RearAxleX, 0.f, Spec.WheelRadius + FMath::Clamp(RearTravel, -6.f, 6.f) * 0.5f), FRotator(-FMath::RadiansToDegrees(WheelSpin[2]), 0.f, 0.f).Quaternion());
+	for (int32 i = 0; i < 2; ++i)
+	{
+		PlaceLeaned(Headlights[i], Spec.SteerHead + SteerQ.RotateVector(FVector(22.f, (i == 0 ? -3.f : 3.f), -2.f)), SteerQ * FRotator(-6.f, 0.f, 0.f).Quaternion());
+	}
+	UpdateRiderPose(VisualSteerDeg);
+}
+
+void AIstanbulCar::UpdateRiderPose(float SteerDeg)
+{
+	AIstanbulCharacter* Character = Driver.Get();
+	if (!Character || !Spec.bTwoWheeler)
+	{
+		return;
+	}
+	// Targets in the seat frame (origin at the rider's pelvis, X forward, Y right, Z up).
+	const FVector Axle(Spec.FrontAxleX, 0.f, Spec.WheelRadius);
+	const FVector Axis = (Spec.SteerHead - Axle).GetSafeNormal();
+	FQuat SteerQ(Axis, FMath::DegreesToRadians(SteerDeg));
+	if (SteerQ.RotateVector(FVector::ForwardVector).Y * SteerDeg < 0.f)
+	{
+		SteerQ = FQuat(Axis, -FMath::DegreesToRadians(SteerDeg));
+	}
+	auto GripAt = [&](float Side)
+	{
+		const FVector G(Spec.HandGrip.X, Side * FMath::Abs(Spec.HandGrip.Y), Spec.HandGrip.Z);
+		return Spec.SteerHead + SteerQ.RotateVector(G - Spec.SteerHead) - Spec.Seat;
+	};
+	FIstanbulSeatedPose Pose;
+	Pose.HandL = GripAt(-1.f) + FVector(-7.f, 0.f, 4.f);
+	Pose.HandR = GripAt(1.f) + FVector(-7.f, 0.f, 4.f);
+	Pose.FootL = FVector(Spec.Peg.X, -FMath::Abs(Spec.Peg.Y) + 4.f, Spec.Peg.Z) + FVector(-8.f, 0.f, 11.f) - Spec.Seat;
+	Pose.FootR = FVector(Spec.Peg.X, FMath::Abs(Spec.Peg.Y) - 4.f, Spec.Peg.Z) + FVector(-8.f, 0.f, 11.f) - Spec.Seat;
+	const float SpeedK = FMath::Clamp(GetSpeedKmh() / 120.f, 0.f, 1.f);
+	Pose.TorsoLeanDeg = 16.f + 14.f * SpeedK;       // tuck in with speed
+	Pose.HeadPitchDeg = -2.f;
+	Pose.HeadYawDeg = FMath::Clamp(SteerDeg * 1.2f + LeanDeg * 0.3f, -35.f, 35.f); // look into the corner
+	Pose.HeadRollDeg = -LeanDeg * 0.6f;              // keep the eyes level
+	Pose.bHandsOnTargets = true;
+	Pose.FingerCurl = 0.9f;
+	Pose.FootPitchDeg = 12.f;
+	Character->GetBody()->UpdateSeatedPose(Pose);
 }
 
 // ------------------------------------------------------------------ simulation
@@ -317,7 +463,14 @@ void AIstanbulCar::SimulateWheels(float DeltaSeconds)
 	const float DamperC = 2.f * 0.5f * CornerMass * Omega;
 
 	// Speed-sensitive steering: full lock when parking, a few degrees on the motorway.
-	const float SteerLimit = FMath::Lerp(Spec.MaxSteerDeg, 5.f, FMath::Clamp(SpeedKmh / 130.f, 0.f, 1.f));
+	float SteerLimit = FMath::Lerp(Spec.MaxSteerDeg, 5.f, FMath::Clamp(SpeedKmh / 130.f, 0.f, 1.f));
+	if (Spec.bTwoWheeler)
+	{
+		// A rider never turns the bar further than the tyres can hold: cap the steer angle at roughly 0.7 g of cornering for the current speed.
+		const float V = FMath::Abs(SpeedKmh) / 3.6f;
+		const float Wheelbase = (Spec.FrontAxleX - Spec.RearAxleX) / 100.f;
+		SteerLimit = FMath::Min(SteerLimit, FMath::Max(1.2f, FMath::RadiansToDegrees(FMath::Atan(7.f * Wheelbase / FMath::Max(V * V, 1.f)))));
+	}
 	Steer = FMath::FInterpTo(Steer, SteerInput, DeltaSeconds, SteerInput == 0.f ? 6.f : 4.f);
 	const float SteerDeg = Steer * SteerLimit;
 
@@ -433,6 +586,10 @@ void AIstanbulCar::SimulateWheels(float DeltaSeconds)
 			WheelSpin[i] += ForwardSpeed / Spec.WheelRadius * DeltaSeconds * 0.98f;
 		}
 		SuspensionLength[i] = Length;
+		if (Spec.bTwoWheeler)
+		{
+			continue; // wheel meshes are placed together with the lean in UpdateTwoWheelerVisuals
+		}
 
 		const FVector WheelLocal = Local - FVector(0.f, 0.f, Length);
 		const FRotator WheelRot(-FMath::RadiansToDegrees(WheelSpin[i]), (bFront ? SteerDeg : 0.f) + (Side > 0.f ? 180.f : 0.f), 0.f);
@@ -442,6 +599,21 @@ void AIstanbulCar::SimulateWheels(float DeltaSeconds)
 			Final.Pitch = -Final.Pitch;
 		}
 		Wheels[i]->SetRelativeLocationAndRotation(WheelLocal, Final);
+	}
+
+	if (Spec.bTwoWheeler)
+	{
+		// Balance: a rider keeps the bike upright (about its roll axis only; pitch stays free so it follows slopes and can wheelie a little).
+		const FVector WorldUp = FVector::UpVector;
+		const FVector TargetUp = (WorldUp - BodyForward * FVector::DotProduct(WorldUp, BodyForward)).GetSafeNormal();
+		const FVector Spin = Body->GetPhysicsAngularVelocityInRadians();
+		const FVector RollAccel = FVector::CrossProduct(Up, TargetUp) * 150.f - BodyForward * FVector::DotProduct(Spin, BodyForward) * 20.f;
+		Body->AddTorqueInRadians(RollAccel, NAME_None, true);
+		for (int32 i = 0; i < 4; i += 2)
+		{
+			WheelSpin[i + 1] = WheelSpin[i];
+		}
+		UpdateTwoWheelerVisuals(SteerDeg, DeltaSeconds);
 	}
 
 	// Aerodynamic drag and a touch of downforce.
@@ -492,6 +664,7 @@ void AIstanbulCar::Tick(float DeltaSeconds)
 		Camera->SetFieldOfView(FMath::FInterpTo(Camera->FieldOfView, 82.f + 10.f * K, DeltaSeconds, 3.f));
 	}
 
+	UpdateEngineAudio();
 	if (bAIControlled || !Body->IsSimulatingPhysics())
 	{
 		return;
@@ -539,6 +712,7 @@ FText AIstanbulCar::GetInteractionPrompt_Implementation(AActor* Interactor) cons
 	case EIstanbulCarType::Taxi: return LOCTEXT("EnterTaxi", "Taksiye bin");
 	case EIstanbulCarType::Van: return LOCTEXT("EnterVan", "Minibüse bin");
 	case EIstanbulCarType::Bus: return LOCTEXT("EnterBus", "Otobüse bin");
+	case EIstanbulCarType::Motorcycle: return LOCTEXT("EnterMoto", "Motosiklete bin");
 	default: return LOCTEXT("EnterCar", "Arabaya bin");
 	}
 }
@@ -567,7 +741,15 @@ void AIstanbulCar::Interact_Implementation(AActor* Interactor)
 	}
 	Driver = Character;
 	Character->EnterVehicleSeat(DriverSeat);
-	Character->GetMesh()->SetHiddenInGame(true); // no seated animation yet: the driver is hidden behind the glass
+	if (Spec.bTwoWheeler)
+	{
+		Character->GetBody()->BeginSeatedPose(); // the rider stays visible: legs on the pegs, hands on the bars
+		UpdateRiderPose(0.f);
+	}
+	else
+	{
+		Character->GetBody()->SetBodyHidden(true); // no car interior yet: the driver is hidden behind the glass
+	}
 	ApplyCameraMode();
 	PC->Possess(this);
 	PC->SetViewTarget(Character);
@@ -648,7 +830,8 @@ bool AIstanbulCar::RequestExit(bool bDockOnly)
 	Driver.Reset();
 	SetEngineRunning(false);
 
-	Character->GetMesh()->SetHiddenInGame(false);
+	Character->GetBody()->EndSeatedPose();
+	Character->GetBody()->SetBodyHidden(false);
 	Character->ExitVehicleAt(ExitLocation, GetActorRotation());
 	if (OwningController)
 	{
@@ -669,7 +852,7 @@ bool AIstanbulCar::RequestExit(bool bDockOnly)
 void AIstanbulCar::ApplyCameraMode()
 {
 	const FVector Ground(0.f, 0.f, -Spec.BodyCenterZ);
-	const float Size = Spec.BodyExtent.X / 200.f;
+	const float Size = FMath::Max(Spec.BodyExtent.X / 200.f, 0.78f);
 	switch (CameraMode)
 	{
 	case ECarCameraMode::FarChase:
@@ -678,7 +861,7 @@ void AIstanbulCar::ApplyCameraMode()
 		CameraBoom->bEnableCameraLag = true;
 		break;
 	case ECarCameraMode::Driver:
-		CameraBoom->SetRelativeLocation(Ground + Spec.Seat + FVector(8.f, 0.f, 58.f));
+		CameraBoom->SetRelativeLocation(Ground + Spec.Seat + (Spec.bTwoWheeler ? FVector(34.f, 0.f, 72.f) : FVector(8.f, 0.f, 58.f)));
 		CameraBoom->TargetArmLength = 0.f;
 		CameraBoom->bEnableCameraLag = false;
 		break;
@@ -789,8 +972,80 @@ void AIstanbulCar::LookTriggered(const FInputActionValue& Value)
 
 void AIstanbulCar::HornPressed(const FInputActionValue&)
 {
-	// No original horn sound asset exists yet (tracked in KNOWN_ISSUES.md).
-	UE_LOG(LogIstanbul, Log, TEXT("%s: horn"), *GetName());
+	Honk();
+}
+
+void AIstanbulCar::Honk()
+{
+	const double Now = FPlatformTime::Seconds();
+	if (Now - LastHorn < 0.35)
+	{
+		return;
+	}
+	LastHorn = Now;
+	if (USoundBase* Sound = UIstanbulAudioSubsystem::LoadSound(Spec.bTwoWheeler ? TEXT("SFX_HornMoto") : TEXT("SFX_HornCar")))
+	{
+		const float Pitch = CarType == EIstanbulCarType::Bus ? 0.72f : CarType == EIstanbulCarType::Van ? 0.88f : 1.f;
+		UGameplayStatics::SpawnSoundAttached(Sound, Body, NAME_None, FVector::ZeroVector, EAttachLocation::KeepRelativeOffset, true, 0.8f, Pitch, 0.f, UIstanbulAudioSubsystem::GetStreetAttenuation());
+	}
+	UE_LOG(LogIstanbul, Verbose, TEXT("%s: horn"), *GetName());
+}
+
+void AIstanbulCar::UpdateEngineAudio()
+{
+	if (!EngineAudio->Sound)
+	{
+		return;
+	}
+	bool bAudible = bEngineRunning;
+	if (bAudible && !Driver.IsValid())
+	{
+		// Traffic: only cars close to the listener get a voice.
+		const APlayerController* PC = GetWorld()->GetFirstPlayerController();
+		bAudible = PC && PC->PlayerCameraManager && FVector::DistSquared(PC->PlayerCameraManager->GetCameraLocation(), GetActorLocation()) < FMath::Square(4200.f);
+	}
+	if (!bAudible)
+	{
+		if (EngineAudio->IsPlaying())
+		{
+			EngineAudio->FadeOut(0.25f, 0.f);
+		}
+		return;
+	}
+	if (!EngineAudio->IsPlaying())
+	{
+		EngineAudio->FadeIn(0.2f, 1.f);
+	}
+	float Pitch, Volume;
+	if (bAIControlled)
+	{
+		const float Kmh = FMath::Abs(KinematicSpeed) / CarConst::KmhToCms;
+		Pitch = 0.62f + 0.5f * FMath::Frac(Kmh / 38.f) + Kmh / 260.f; // rises and drops back as if changing gear
+		Volume = 0.30f;
+	}
+	else
+	{
+		Pitch = 0.55f + 1.45f * FMath::Clamp(RPM / 6500.f, 0.f, 1.f);
+		Volume = 0.26f + 0.34f * FMath::Abs(ThrottleInput);
+	}
+	if (CarType == EIstanbulCarType::Bus || CarType == EIstanbulCarType::Van)
+	{
+		Pitch *= 0.72f;
+	}
+	EngineAudio->SetPitchMultiplier(Pitch);
+	EngineAudio->SetVolumeMultiplier(Volume);
+}
+
+void AIstanbulCar::OnBodyHit(UPrimitiveComponent* HitComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, FVector NormalImpulse, const FHitResult& Hit)
+{
+	// Impulse is in kg*cm/s: divide by mass for the speed change of this body.
+	const float DeltaV = NormalImpulse.Size() / FMath::Max(Spec.MassKg, 1.f);
+	const double Now = FPlatformTime::Seconds();
+	if (DeltaV > 90.f && Now - LastImpactSound > 0.25)
+	{
+		LastImpactSound = Now;
+		UIstanbulAudioSubsystem::PlayAt(this, TEXT("SFX_Impact"), Hit.ImpactPoint, FMath::Clamp(DeltaV / 700.f, 0.25f, 1.f), FMath::FRandRange(0.8f, 1.15f));
+	}
 }
 
 #undef LOCTEXT_NAMESPACE

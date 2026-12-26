@@ -16,3 +16,11 @@ Next actionable steps:
 4. Wire the generated motorboat hull into `AIstanbulBoat`; ferries; docking points on the new map (`city.json` `landing`).
 5. World Partition / streaming, HLODs, performance profiling (nothing has been profiled yet).
 6. Fix list in KNOWN_ISSUES.md (ground height at Galata, view "GalataStreet" camera inside a building, dark shadow sides).
+
+## 2026-12-26 (second pass): music, motorcycle, realistic people and objects — delivered
+Files: Source/IstanbulLivingCity/{Audio,Characters}/, Environment/StreetPropSubsystem.*, Vehicles/IstanbulCar.*, Core/IstanbulGameMode.*, Tests/IstanbulCityTests.cpp, Tests/IstanbulScreenshotTests.cpp, Tools/Audio/make_audio.py, Tools/UnrealPython/import_audio.py, Tools/City/vehicles.py.
+Next actionable steps:
+1. Have the music listened to and adjust the mix or the arrangement from feedback (Tools/Audio/make_audio.py is deterministic, seed 1453).
+2. More faces: MetaHumans from the owner's Epic account into Content/MetaHumans, then pick a class per pedestrian in UIstanbulBodyComponent::Setup.
+3. Mount and dismount animation for the motorcycle, crash handling, helmet.
+4. Profile on an idle GPU (see PERFORMANCE_REPORT.md) and decide the pedestrian LOD budget.

@@ -124,3 +124,12 @@ Istanbul.Character.Gameplay: PASSED. Istanbul.Water.SwimAndBoat: PASSED (see TES
 - Boat still uses the old box hull; docking on the new quays relies on the new "climb out anywhere walkable" fallback (compiled, **not tested** on this map).
 - No World Partition/HLOD, no profiling: performance is **not measured**.
 - Audio: none.
+
+## Completed (music, motorcycle, realistic people, physical objects — 2026-12-26, second pass)
+Compiled (scratch copy of the project, same Source/Content), tested by automation and inspected in rendered screenshots unless noted.
+- Soundtrack and sound effects: generated, imported, loaded in game (asset load, length, loop flag tested). Audible playback NOT verified: every automated run is silent and nobody has listened yet.
+- Motorcycle next to the start: mount (E), ride, lean, brake, dismount tested; rider pose inspected in screenshots.
+- Realistic bodies for the player, 42 pedestrians and 34 vendors (76 of 76 in the test); clothing and hair variation inspected in screenshots.
+- Knockable street objects (1737), benches to sit on (407), solid tree trunks (9834 trees, 24 nearest solid): tested.
+- Not done in this pass: female characters and more faces (only one MetaHuman is installed locally), facial animation, lip sync, mount and dismount animations (the rider snaps onto the seat), motorcycle crash and fall physics (the bike always balances), helmet, passenger, traffic motorcycles, per-surface tyre sounds, music playlist or radio stations.
+- The real project binaries have to be rebuilt before playing (Oyunu_Baslat.bat does this); the map file itself was not regenerated (the motorcycle is spawned at run time).

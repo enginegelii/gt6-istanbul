@@ -96,3 +96,11 @@ UnrealEditor-Cmd.exe IstanbulLivingCity.uproject /Game/Maps/L_Istanbul -game -nu
 UnrealEditor-Cmd.exe IstanbulLivingCity.uproject /Game/Maps/L_Istanbul -game -RenderOffscreen -ResX=1600 -ResY=900 -windowed -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Visual" -TestExit="Automation Test Queue Empty"
 ```
 Building while a game or editor window of this project is open fails (the DLL is locked, Live Coding blocks UBT). Close it first.
+
+## Audio, motorcycle and realistic people (local content, 2026-12-26)
+Generated or third-party content is not in the repository. To recreate it on a fresh checkout:
+1. Sounds: `Tools\.venv\Scripts\python.exe Tools\Audio\make_audio.py` (writes WAV files to Tools/Audio/out), then `UnrealEditor-Cmd.exe <uproject> -ExecutePythonScript=Tools/UnrealPython/import_audio.py -nullrhi -unattended` (creates /Game/Audio/Generated).
+2. Motorcycle meshes: `python Tools/City/vehicles.py`, then create_city_map.py with `ILC_STAGE=meshes` and `ILC_MESH_FILTER=Kit_MOTO`.
+3. Clothing material: create_city_map.py with `ILC_STAGE=cloth` (creates /Game/City/Materials/M_ClothTint; also part of the materials stage).
+4. Realistic people (optional): copy a MetaHuman into Content/MetaHumans so that /Game/MetaHumans/Kellan/BP_Kellan exists (Epic's Game Animation Sample contains it). The HairStrands, RigLogic, LiveLink and LiveLinkControlRig plugins are enabled for it. Without this folder the game uses the mannequin.
+Tests: `-ExecCmds="Automation RunTests Istanbul.City"` on /Game/Maps/L_Istanbul; staged close-ups: `Automation RunTests Istanbul.Visual -IstShots=Sc_Moto,Sc_MotoRide,Sc_Sit,Sc_Knock,Sc_PlayerFace,Sc_People`.

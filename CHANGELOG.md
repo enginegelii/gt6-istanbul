@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## 0.4.0 — 2026-12-26 — Music, motorcycle, realistic people, physical street objects
+- Original soundtrack "Boğaz Neon" (2 min 28 s, 104 BPM, D Hicaz, synthwave with darbuka) and all sound effects synthesised by Tools/Audio/make_audio.py; imported by Tools/UnrealPython/import_audio.py. UIstanbulAudioSubsystem plays the music (N toggles) and cross-fades sea and city ambience.
+- Motorcycle: generated model (Tools/City/vehicles.py moto), EIstanbulCarType::Motorcycle on the existing wheel physics with roll balance, visual lean into corners, raked steering fork, speed-limited steering, side stand lean, engine and horn sounds. Placed next to the player start at run time on a spot with a clear run-up.
+- UIstanbulBodyComponent: MetaHuman body (Epic sample content, local only) follows the animated mannequin skeleton for the player and all pedestrians; clothing and hair colour variation; procedural seated pose (two-bone IK) for riding and for benches.
+- UStreetPropSubsystem: bins, containers, cafe tables, parasols and simit carts turn into rigid bodies when a vehicle or a running player reaches them; benches can be sat on (E); tree trunks are solid near the player.
+- Engine sound on every car, horn, impact sounds. HUD: now-playing line, motorcycle hints, speed unit km/sa.
+- Tests: Istanbul.City.MotorcyclePropsPeopleAudio; staged close-up screenshots (Sc_* views) with frame-time log lines.
 ## 0.3.0 — 2026-12-26 — Real Istanbul map, traffic, people, cars
 - New offline city generator (Tools/City) and Unreal importer; generated map L_Istanbul is the default map, start on the Karakoy waterfront.
 - Landmark approximations: Galata Tower, Galata Bridge, 12 mosques, Hagia Sophia, Maiden's Tower, clock tower, Bosphorus Bridge backdrop.
