@@ -38,3 +38,18 @@
   - Roads and buildings merged into generated static meshes (GeometryScript) under `/Game/Districts/Galata/Generated`. Buildings are tiled at 150 m with complex-as-simple collision; roads have no collision, so walking happens on the landscape.
   - Quay walls tagged `Dock`, water volume + Water plugin surface at Z 0, tower placeholder, PlayerStart, boat, route TargetPoints (`GalataRoute`) and screenshot cameras (`IstanbulShot`).
 - `Istanbul.Visual.Screenshots` renders each map from its tagged cameras, or built-in views for the dev maps, into `Documentation/Screenshots`. Run it with `-RenderOffscreen` so it doesn't take over the desktop.
+
+## City pipeline and living-city systems (2026-12-26)
+- `Tools/City` builds the city offline from OSM + DEM into simple binary meshes (`.ilcm`), per-tile instance tables and JSON (`city.json`, `network.json`);
+  `create_city_map.py` imports them through `UIstanbulGeoEditorLibrary` and builds `/Game/Maps/L_Istanbul`. Runtime reads `Content/City/Data/network.json`.
+- Vehicles: `AIstanbulCar` is a pawn with its own raycast-wheel model on one Chaos rigid body. Chaos Vehicles needs skeletal vehicle meshes, which the project
+  cannot author yet (no Blender, no assets); revisit when real car assets exist. Traffic cars are the same class in kinematic mode (`SetAIControlled`).
+- `UTrafficWorldSubsystem` and `UPedestrianWorldSubsystem` are tickable world subsystems: one tick each, no per-actor ticks, no actor searches per frame.
+  Mass Entity / StateTree / Smart Objects are the planned replacement once agent counts must grow beyond a few dozen.
+- `UEconomySubsystem` is a game-instance subsystem (wallet).
+
+## Audio, bodies, motorcycle, street props (2026-12-26, second pass)
+- UIstanbulAudioSubsystem (world subsystem): 2D music and ambience components, static helpers LoadSound / PlayAt for one-shots with a shared street attenuation. Sounds are plain SoundWaves generated offline; MetaSounds are not used yet.
+- UIstanbulBodyComponent (on AIstanbulCharacter and AIstanbulPedestrian): spawns the MetaHuman actor, attaches it to the animated mannequin mesh and makes every skinned part follow that mesh as leader pose. The mannequin is hidden and stays the animation source, so locomotion code and animation blueprints are unchanged. For sitting and riding the parts follow a hidden UPoseableMeshComponent instead, posed each frame from FIstanbulSeatedPose (pelvis frame, hand and foot targets, lean, head look).
+- Motorcycle = AIstanbulCar with FIstanbulCarSpec::bTwoWheeler: the same four wheel probes (pairs 18 cm apart) on a narrow box body, a roll-only balance torque, visuals (lean, fork, wheels, rider pose) computed in UpdateTwoWheelerVisuals. AIstanbulGameMode::FindMotorcycleSpot picks the spawn spot with box sweeps.
+- UStreetPropSubsystem: reads the generated instanced meshes at BeginPlay (no per-frame actor searches), keeps 15 m grids of props, benches and trees, swaps an instance for an AIstanbulStreetProp rigid body on contact, moves one AIstanbulSeatSpot to the nearest bench and a pool of 24 capsules to the nearest tree trunks.

@@ -65,3 +65,51 @@ NOT TESTED: reverse, neutral, boat cameras, nav lights, horn, diving depth, wave
 
 First playable acceptance test (steps 1–25): NOT IMPLEMENTED (step 1–3 partially available on the test map, not on Galata).
 
+
+## 2026-12-26 — city map `/Game/Maps/L_Istanbul` (run in a scratch copy of the project, same source and content)
+`Istanbul.City.DriveTrafficPeople` (headless, -nullrhi): **PASSED**.
+
+| Check | Measured |
+|---|---|
+| Player start | on foot at (65280, 5879, 266) cm, on the Karakoy promenade |
+| Parked hatchback | 4 wheels on ground, upright, still |
+| Enter car (interaction) | player possesses the car |
+| Full throttle 2.5 s | 36.0 km/h, 12.8 m, gear 2 |
+| Full brake from 36 km/h | stopped in 0.9 s |
+| Exit car | player on foot next to the car |
+| Traffic after 25 s | 1,656 lanes, 44 cars, 35 moving, best average 29.6 km/h |
+| Pedestrians after 25 s | 1,168 walk lines, 42 people, 31 walking |
+| Greeting a pedestrian | answered ("Vapur kaçta kalkıyor?") |
+| Buying a simit | balance 2500 -> 2485 TL |
+
+`Istanbul.Visual.Screenshots` on L_Istanbul: **PASSED**, 15 views rendered; 9 kept in `Documentation/Screenshots/L_Istanbul_*.png` and inspected by eye
+(start promenade, cars, street with traffic, Galata Tower, Galata Bridge, Yeni Cami, Maiden's Tower, two aerials).
+
+NOT TESTED on this map: steering feel, handbrake, reverse, car cameras, headlights, collisions between cars, pedestrians hit by cars (ragdoll), bumping complaints,
+taking a traffic car, red-light behaviour in detail, boat and swimming, walking up to Galata, the bridge crossing on foot, frame rate and memory.
+`Istanbul.Character`, `Istanbul.Water`, `Istanbul.Galata` were not re-run after these changes.
+
+First playable acceptance test: 1 launch NOT TESTED (real binaries not rebuilt yet), 2 spawn near Galata Tower: start moved to the waterfront at the owner's request,
+5 interact with NPC PASSED (automated), 6-7 enter and drive a car PASSED (automated, straight line only), 9 exit car PASSED, 19 buy a simit PASSED (automated),
+all other steps NOT TESTED or NOT IMPLEMENTED (20-25 weather, night, save/load: NOT IMPLEMENTED).
+
+## 2026-12-26 (second pass) — motorcycle, props, people, audio on `/Game/Maps/L_Istanbul`
+Run in the scratch copy of the project (same Source and Content), headless `-game -nullrhi -nosound`, both city tests in one session.
+
+| Test | Result |
+|---|---|
+| Istanbul.City.DriveTrafficPeople | PASSED (car 36 km/h after 2.5 s, 12.9 m, braking 0.9 s; 44 traffic cars, 32 moving; 42 pedestrians, 37 walking) |
+| Istanbul.City.MotorcyclePropsPeopleAudio | PASSED |
+
+Measured in MotorcyclePropsPeopleAudio:
+- Motorcycle 4.8 m from the player start, on both wheels, upright, on its side stand.
+- Mount: player controls the motorcycle; rider wrists 48 cm in front of the pelvis and 58 cm apart, ankles 46 cm below the pelvis (on the pegs).
+- 1.6 s of throttle: 33.7 km/h, 7.5 m, stays upright. Steering right 1.4 s: heading +11.1 deg, lean 11.3 deg, no fall. Brakes to a stop in about 1 s. Dismount works, bike stays upright.
+- 1737 knockable props and 407 benches registered; sit and stand up work; a prop knocked loose travelled 3.3 m under physics.
+- 9834 trees registered; a probe across the nearest trunk is blocked 13 cm from its axis.
+- 76 of 76 pedestrians and vendors use the realistic body.
+- 8 of 8 generated sounds load; the song is 147.7 s, stereo, looping. NOT TESTED: audible playback (no audio device in automated runs) and the N key through real input.
+
+Visually inspected (rendered screenshots, Documentation/Screenshots/L_Istanbul_Sc_*.png): player face close-up, motorcycle parked, rider from two sides, sitting on a bench, toppled simit cart, pedestrians with varied clothes.
+
+Acceptance list items touched: none of the 25 changed state (motorcycle, music, benches and props are not on that list).

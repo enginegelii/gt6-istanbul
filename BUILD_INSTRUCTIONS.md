@@ -67,3 +67,40 @@ Rendered screenshots (real GPU rendering, off-screen window; output in `Document
 ```
 "C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" IstanbulLivingCity.uproject /Game/Maps/L_Galata -game -RenderOffscreen -ResX=1600 -ResY=900 -windowed -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Visual" -TestExit="Automation Test Queue Empty"
 ```
+
+## Istanbul city map (default map since 2026-12-26)
+One-time setup (internet needed; about 500 MB of local data, 330 MB of imported assets):
+```
+python -m venv Tools\.venv
+Tools\.venv\Scripts\pip install numpy scipy shapely mapbox-earcut pillow requests
+Tools\.venv\Scripts\python Tools\GIS\fetch_osm_region.py        (OpenStreetMap, region in Tools\GIS\bogaz_config.json)
+Tools\.venv\Scripts\python Tools\GIS\fetch_dem.py               (Copernicus GLO-30)
+Tools\.venv\Scripts\python Tools\AssetPipeline\fetch_textures.py (27 CC0 texture sets from Poly Haven)
+```
+Sehri yeniden uretme / regenerate the city (about 2 minutes) and build the Unreal map (about 6 minutes the first time):
+```
+cd Tools\City
+..\.venv\Scripts\python geodata.py
+..\.venv\Scripts\python textures.py
+..\.venv\Scripts\python city.py
+..\.venv\Scripts\python vehicles.py
+cd ..\..
+set ILC_STAGE=textures,materials,meshes,map
+"C:\Program Files\Epic Games\UE_5.8\Engine\Binaries\Win64\UnrealEditor-Cmd.exe" <abs>\IstanbulLivingCity.uproject -ExecutePythonScript="<abs>\Tools\UnrealPython\create_city_map.py" -nullrhi -unattended
+```
+`ILC_STAGE=map` rebuilds only the level; `ILC_MESH_FILTER=Kit_CAR,Kit_BOAT` limits the mesh stage to names with these prefixes.
+
+City test (drive, traffic, people; about 45 s) and screenshots (`-IstShots=Player,Street` limits the views):
+```
+UnrealEditor-Cmd.exe IstanbulLivingCity.uproject /Game/Maps/L_Istanbul -game -nullrhi -unattended -nosound -ExecCmds="Automation RunTests Istanbul.City" -TestExit="Automation Test Queue Empty" -log
+UnrealEditor-Cmd.exe IstanbulLivingCity.uproject /Game/Maps/L_Istanbul -game -RenderOffscreen -ResX=1600 -ResY=900 -windowed -unattended -nosound -ExecCmds="Automation RunTests Istanbul.Visual" -TestExit="Automation Test Queue Empty"
+```
+Building while a game or editor window of this project is open fails (the DLL is locked, Live Coding blocks UBT). Close it first.
+
+## Audio, motorcycle and realistic people (local content, 2026-12-26)
+Generated or third-party content is not in the repository. To recreate it on a fresh checkout:
+1. Sounds: `Tools\.venv\Scripts\python.exe Tools\Audio\make_audio.py` (writes WAV files to Tools/Audio/out), then `UnrealEditor-Cmd.exe <uproject> -ExecutePythonScript=Tools/UnrealPython/import_audio.py -nullrhi -unattended` (creates /Game/Audio/Generated).
+2. Motorcycle meshes: `python Tools/City/vehicles.py`, then create_city_map.py with `ILC_STAGE=meshes` and `ILC_MESH_FILTER=Kit_MOTO`.
+3. Clothing material: create_city_map.py with `ILC_STAGE=cloth` (creates /Game/City/Materials/M_ClothTint; also part of the materials stage).
+4. Realistic people (optional): copy a MetaHuman into Content/MetaHumans so that /Game/MetaHumans/Kellan/BP_Kellan exists (Epic's Game Animation Sample contains it). The HairStrands, RigLogic, LiveLink and LiveLinkControlRig plugins are enabled for it. Without this folder the game uses the mannequin.
+Tests: `-ExecCmds="Automation RunTests Istanbul.City"` on /Game/Maps/L_Istanbul; staged close-ups: `Automation RunTests Istanbul.Visual -IstShots=Sc_Moto,Sc_MotoRide,Sc_Sit,Sc_Knock,Sc_PlayerFace,Sc_People`.

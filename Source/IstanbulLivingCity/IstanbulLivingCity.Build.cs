@@ -17,12 +17,21 @@ public class IstanbulLivingCity : ModuleRules
 			"EnhancedInput",
 			"GameplayTags",
 			"SlateCore",
-			"Landscape"
+			"Landscape",
+			"MeshDescription",
+			"StaticMeshDescription",
+			"PhysicsCore"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"GeoReferencing"
+			"GeoReferencing",
+			"Json"
 		});
+
+		if (Target.bBuildEditor)
+		{
+			PrivateDependencyModuleNames.AddRange(new string[] { "UnrealEd", "AssetRegistry" });
+		}
 	}
 }

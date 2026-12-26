@@ -47,6 +47,10 @@ public:
 private:
 	void ApplyMode();
 
+public:
+	/** Re-applies first/third person visibility after the visible body changed. */
+	void RefreshBodyVisibility() { ApplyMode(); }
+
 	UPROPERTY(Transient)
 	TObjectPtr<USpringArmComponent> Boom;
 
